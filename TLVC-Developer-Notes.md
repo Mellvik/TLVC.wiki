@@ -1,1 +1,44 @@
 A collection of experiences, document references, system/hardware peculiarities and more gathered while developing TLVC.
+
+
+# Notes about IDE/ATA and CHS
+When IDE - Integrated Drive Electronics - appeared about the same time as the PC/AT (1986), it was a great blessing. An incredible step forward, a great simplification of something that had been very complicated, costly and incompatible. From a technical perspective the evolution is obvious: Moving the interface to the drive itself and creating a simple protocol for the host to interact with the drive was a logical step and a simplification for both drive manufacturers and their customers - the system (PC) builders. An innovation that literally changed the (technical) world and accelerated the proliferation of PCs into every corner of our everyday life.
+
+Fast forward to today, ATA - which IDE was renamed to around 1990 - still exists although in vastly different forms and formats, for obvious reasons. The stretch from the mid 80s and its 20, 40 and 130 MB drives with parallel interfaces to the Serial AT 12TB drives and 2TB SSDs of present day is unfathomable. The original (parallel) ATA interface was replaced by Serial AT in the early 2000s and the original was renamed PATA.
+
+IDE moved the physical stuff - the characteristics of the drive - away from the PC and turned the drive into a storage device that stored - read and wrote - data blocks. Technically but not practically - and this is where the complications start. IDE had to deal with history and history was CHS - cylinders, heads and sectors – and WPCOM, write pre compensation parameters (we'll get to that). 
+
+So even if it was possible, having a block addressable storage device was a no-go. The PC BIOSes of the day had tables containing drive types with physical parameters for each drive. The actual drive type(s) on the machines were stored in the CMOS chip along with the real time clock data and a bunch of other parameters. So when the PC booted, it pulled the boot drive type from CMOS, looked up the CHSW values from the table and used those to properly access the drive.
+
+You probably knew all this, but I'm repeating because it is relevant for the discussion below.
+
+So, even though the PC could just query the IDE drive for its CHS data, most of them did not (until many years later) because of history - and an attempt to be backwards compatible.
+
+Even back then, drives changed rapidly - increased capacity, speed, smaller size etc. Also, drives with the same capacity from different manufactures had different physical (CHS) data, while the BIOSes with their drive tables did not change (and were not field upgradeable). IDE fixed that too. Even the earliest drives could be programmed to use CHS values different from the physical ones. Good except it made the physical values that could be read off the IDE interface less useful - some times even confusing.
+
+So - as simple as it may seem, even back then IDE was not a walk in the park. Eventually, new BIOSes got their own configuration interfaces which among many other things made available user defined drive types. That helped a lot, but not when we're trying to revive old clunkers with old drives and old BIOSes - of even new drives and old BIOSes. Here are some of the challenges we run into:
+
+- In order to get access to the data on the drive (and/or share the drive among several OSes), you need to know the drive type - the CHS values used when the volumes/file systems were created. 
+- That access is particularly important for booting: When booting the BIOS startup code reads the first sector off the boot drive - a location indifferent to any CHS configuration. Then the boot code from that first sector looks at the partition table (if it exists) and determines where to get the secondary boot code, which may be anywhere on the disk. Obviously, of the CHS data used by the BIOS are wrong, boot will fail. Correction: If the HS (head/sector) data are wrong, boot will fail. The number of cylinders don't matter (and most BIOSes don't care if you access a cylinder beyond what's specified on the BIOS drive table.
+- This observation provides some flexibility: If you have a drive that doesn't match any on the BIOS drive type list, find an entry with the correct number of heads and sectors, which will enable booting. After that, everything is under control of the OS and you'll have access to the entire drive. This even works for MS-DOS and (old) Windows although the numbers and/or capacities reported by some utilities will be confusing.
+
+In acceptance of this reality, the second generation of the IDE specification (aka ATA 1.0) has two sets of CHS data for the drive: Physical, located at the beginning of the drives' ID data block, and actual, stored further down (the original IDE used only the first 24 bytes of the 512 byte ID data block, while ATA-1 used 128 bytes, some vendors even more). The actual CHS data are the relevant one, they tell how the drive behaves – and change if the host telles the drive to do so (via the so called SPECIFY command).
+
+Unrelated to the CHS data, drives of different generations support different command sets. Newer and more advanced commands are tempting since they may increase functionality or speed or both, but at the driver level care obviously must be taken to maintain backwards compatibility. Not complicated but requires extra code which takes extra space, so it must be evaluated wether it's worth it. Also it's worth noting that old drives are slow and sensitive to heavy polling. Polling a status register at processor speed may not work (hangs) because the drive never gets around to change some status. So wait loops which do something in between every poll is important. A reminder that the old drives would benefit from using interrupts at command completion, not just polling.
+
+In addition to CHS, early drives needed 'write precompensation' (WPCOMP) to be specified. A single, non-varying number telling the drive at which cylinder extra (timing) compensation must be applied to handle the increased data density (as the sectors get physically shorter towards the center of the drive). The BIOS' drive table has correct values for each drive type, but it seems most (maybe all except possibly RLL drives) are fine with a 0xff value. In fact, since the number of cylinders can be indirectly programmed (by changing the Head/Sector values), it's unclear what the WPCOM cylinder actually is.
+
+Anyway, to the problem at hand: Compaq Portable III 286/12.5MHz with Conner 42MB drive:
+- The drive reports CHS 806/4/26 (physical)
+- The BIOS says drive type 17, CHS 980/5/17 ('logical')
+- For curiosity: When the image is mounted on QEMU, it uses 1223/4/17.
+- Accessing the drive using the physical CHS values works fine and provides access to the entire drive capacity. BUT - for every 0x5500 sectors, 0x50 sectors are 'inserted' - most likely read off the drive, but these are sectors invisible when the other (BIOS) CHS setting is used. 
+- So while the physical CHS values deliver slightly more capacity than the 'actual', it cannot be used if we want 'old data' available and compatibility (with other OSes).
+
+The question is - how do we tell TLVC the actual CHS values when they're different from physical? The options are:
+- Just query the BIOS. Except we want the OS to be completely independent of the BIOS (even though the BIOS is still doing the boot loading).
+- Query the CMOS for the drive type, which require us to keep a table matching drive type to actual CHS data.
+- Add a boot config (/bootopts) setting to specify the CHS value to use.
+- Hardcode (not acceptable).
+
+Using BIOS INT is the easiest, /bootopts is the best - not the least because it allows us to juggle the cylinder values at boot time instead of at compile time.
