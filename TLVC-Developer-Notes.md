@@ -43,7 +43,7 @@ The question is - how do we tell TLVC the actual CHS values when they're differe
 
 Using BIOS INT is the easiest, /bootopts is the best - not the least because it allows us to juggle the cylinder values at boot time instead of at compile time.
 
-## The direct floppy driver (developer notes)
+## The direct floppy driver
  
 The direct floppy driver in TLVC was originally written by Linux Torvalds in the early 90s. If that sounds like a good thing, it's not. The only good thing about it is that it's old - like the machines TLVC is targeted to. 
 
