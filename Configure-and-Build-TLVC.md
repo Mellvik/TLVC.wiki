@@ -1,1 +1,33 @@
+# Download the source code
+
 TBD
+
+# Configuring the system
+
+The foundation of configuring a TLVC kernel and system is the `menuconfig` tool, which means running the command `make menuconfig` from the root directory of your TLVC source tree (see the previous chapter). If you're new to the system, just go through the various menus to become comfortable around the architecture and options. 
+
+You can and should use the `more info` option to learn more about some of the options, but unfortunately not all options are explained and quite a few of the explanations are outdated. The following chapters will introduce you to some (eventually most) of the contents and terms you'll meet in `menuconfig`.
+
+
+# XMS: Using XMS buffers
+
+TLVC includes limited support for XMS, also known as Extended Memory (as opposed to Expanded Memory (EMS) which is a completely different technology and concept, although with some of the same benefits - check the Technical Concepts Wiki for more about EMS and TLVC).
+
+XMS is RAM with addresses above 1 Megabyte, unreachable for the earliest PCs running the 8086 and 8088 processors (caveat: see the chapter on UMB, Upper Memory Blocks, in the Technical Concepts Wiki). In order to use XMS, you need a system with a 80286 or newer processor. Typically - for vintage systems - XMS memory must come from the system manufacturer. There were no standards for such additional memory at the time, so while the actual memory chips may be mounted on so called SIMMs, small cards with memory chips to be put in sockets on some motherboard, the actual motherboard is usually system specific. (SIMM - Single In Line Memory Module).
+
+This means, if you have a system with say 2MB, 10MB or even 30MB RAM (that was a lot back in the day), some or all of that RAM may be used by TLVC. For now, the usage is limited to IO buffers, later other uses - such as RAM-disk and swapping - may become available.
+
+Using more of the RAM on the system may seem like an easy feat. It isn't. TLVC - to be compatible with even the earliest PCs - runs in so called 'Real Mode': The processor - regardless of age, is forced to act like the original 8086/8088 processors. Backwards compatibility is guaranteed, including limited resources such as the memory above 1MB becoming invisible and effectively useless. For TLVC just like for DOS.
+
+However, and again just like DOS, there are some tricks to play, which may (depending on your system) enable access to more memory. TLVC is using two of these tricks to make more memory available. One is called INT15/1f - which means that the vendor has included some software in the system BIOS to access extra (sometimes called 'virtual mode') resources. The other trick is known as 'Unreal Mode', which means using undocumented tricks the the processor to get to those resources. Look up these mechanism on the net if you're interested in the details.
+
+TLVC's XMS buffer configuration allows you to choose either or both of these options. If you choose 'unreal mode', the kernel will emit a warning if your system has a pre-386 processor, and just ignore the request. If you choose INT15, which is required on some systems, specifically from Compaq, the system may hang early in the boot process. This will also happen if you choose 'unreal mode' and run on of those 286 or 386 Compaqs. The good thing about INT15 though, is that it opens up the extra memory even to 286 based systems. As of this writing I know of no other 286 based system that do that.
+
+A piece of practical advice: If you have a 286 or higher processor and XMS memory, try unreal mode first, then INT15. It may or may not work, and you don't know until you've tried. By the way, QEMU supports both, so it doesn't matter.
+
+How many buffers to configure? Max is 2500, but there is a price to pay: Buffer headers take up RAM space in conventional memory, leaving less RAM for processes and applications. Also, if you have lots of buffers and you system crashes, you may loose data or work, even if you set your `bootopts` SYNC option to synchronize often. And finally, depending on the speed of your storage peripherals and CPU, syncing lots and lots of buffers takes time. It may be better (less noticeable) to sync 250 buffers often than 2500 buffers less often.
+
+
+
+
+MORE to come
