@@ -16,4 +16,9 @@ In short, the primary goal for the raw drivers is to provide direct access witho
 The raw device drivers are optional via `menuconfig` and may be deselected for memory starved environments. The drivers are included in the default configuration.
 
 For more about the raw drivers, see the development notes Wiki.
+
+# About the TLVC buffer system
+
+TBD
+
  
