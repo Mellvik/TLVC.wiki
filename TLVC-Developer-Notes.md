@@ -36,14 +36,14 @@ Anyway, to the problem at hand: Compaq Portable III 286/12.5MHz with Conner 42MB
 - So while the physical CHS values deliver slightly more capacity than the 'actual', it cannot be used if we want 'old data' available and compatibility (with other OSes).
 
 The question is - how to tell TLVC the _actual_ (or 'preferred' if you like) CHS values when they're different from physical? The options are:
-- Just query the BIOS. Except we want the OS to be completely independent of the BIOS (even though the BIOS is still doing the boot loading).
+- Query the BIOS. Except we want the OS to be completely independent of the BIOS (even though the BIOS is still doing the boot loading).
 - Query the CMOS for the drive type, which require us to keep a table matching the drive type to actual CHS data.
 - Add a boot config (/bootopts) setting to specify the CHS value to use.
-- Hardcode (not acceptable).
+- Hardcode (not really acceptable).
 
-Using BIOS INT is the easiest, `/bootopts` is the best - not the least because it allows us to juggle the cylinder values at boot time instead of at compile time. And `/bootopts` is the one selected. As of December 2023 you can add a statement like `chs0=615/4/17` in `/bootopts`, and these values will be used of the system finds an old IDE drive as unit 0. This trick is currently supported for IDE drive 0 only. By the way, the example, `615/4/17`, is the value to use if your system has an original 20M drive type 2.
+Querying the BIOS is the easiest, `/bootopts` is the best - not the least because it allows us to juggle the cylinder values at boot time instead of at compile time. And `/bootopts` is the one selected. As of December 2023 you can add a statement like `chs0=615/4/17` in `/bootopts`, and these values will be used of the system finds an old IDE drive as unit 0. This trick is currently supported for IDE drive 0 only. By the way, the example, `615/4/17`, is the value to use if your system has an original 20M drive type 2.
 
-Again, the CHS trickery is only useful in order to preserve compatibility with other OSes using the same disk. If not, using the drive's native values is always better.
+Again, the CHS trickery is only useful in order to preserve compatibility with other OSes using the same disk. If not, using the drive's native values is always better. 
 
 ### Multisector Read/Write
 Many IDE/ATA-1 drives (the first generation from the 80s being the exception) have two read/write modes: Single sector and multi sector. The difference is a little different from what you may think: In both cases we send a single command to the drive telling it how many sectors we want read or written. Then the requested data are transferred either one sector at a time or the entire block. Confusing? A little. Here's how it works: 
