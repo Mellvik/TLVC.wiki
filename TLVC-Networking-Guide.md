@@ -233,6 +233,8 @@ Likewise, the server will automatically detect QEMU and make adjustments accordi
 
 ## Other file transfer commands
 
+Before TLVC had fulle native client and server `ftp` support, other means were used to get data back and forth. Not as flexible and interactive as `ftp` but useful - and in some cases still the easiest. 
+
 ### urlget
 
 `urlget` is a very flexible tool for transferring files to or from TLVC, and particularly well suited for inclusion into scripts. Four programs in one – `urlget`, `httpget`, `ftpget` and `ftpput`, supporting 3 different URLs and 3 protocols: HTTP, FTP and pure TCP (useful with `netcat`) - all requiring a server to talk to at the other end. Not a problem - if such a server is not already running, a python one-liner is normally all it takes to start your own. Which frequently turns out to be preferable even when such server is already running – because you get access to you own home directory. More about that below.
@@ -253,9 +255,9 @@ For all variants, the authentication can be omitted if acceptable to the server.
 For `ftpget`, if the filepath ends with a slash, a directory listing is delivered. The `-v` option extends the file listing to long format (`ls -l`). For `http`, the `-h` option will include HTTP-headers in the output, `-d` will discard the contents, which is meaningful only with the `-h` option (display headers only), and the `-p` option will `post` (send) data instead of fetching it. The data in this case is whatever follows a '?' in the filepath. This option is currently not very meaningful.
 `ftpput` will create new directories as needed and if permitted. `ftpput 10.0.2.2 /tmp/bin/sh name passed` will create the `tmp` and `bin` directories (relative to the current directory) if they don't exist
 
-The tcp-url sends the file name, but there is no standard way of handling such request at the other end, see below for a suggestion on how to use this variant.
+The tcp-url sends the file name, but there is no standard way of handling such request at the other end, see below for a suggestion on how to use this variant. This chapter also discusses ways to set up your Linux or MacOS host to communicate with TLVC.
 
-### INBOUND HOWTO 
+### OUTBOUND HOWTO 
 
 If running QEMU, use the default qemu.sh script and make sure this line is 'uncommented': `NET="-netdev user,id=mynet,$FWD -device ne2k_isa,irq=12,netdev=mynet"`
 
@@ -325,6 +327,7 @@ httpget [-h] [-d] [-p] host[:port] filepath > localfile
 ```
 
 ### OUTBOUND HOWTO
+
 As mentioned above, files may be transferred out of an TLVC system either using ftp (`ftpput`) or the local http-server. The latter is non-trivial at first, easy when all is set up.
 - Place the file/files to transfer in the `/var/www` directory on TLVC.
 - [QEMU]Use curl or wget to fetch the files: [qemu] `curl http://localhost:8080/filename > filename`.
