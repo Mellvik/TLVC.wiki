@@ -6,54 +6,8 @@ At the application level, TLVC supports the `telnet`-protocol (inbound and outbo
 
 In addition to this document, there are many details to be found in the `man`-pages, like `man ktcp` or `man ne` - the latter for info about the NE1k/NE2k Ethernet drivers. 
 
-# Networking Software
-## ktcp
-TBD
-## Ethernet Drivers
-TBD - For now take a look at the man-pages for the available drivers, `wd`, `ne`, `3c`. Remember that these `man`-pages are available from your development directory on the host, by using the `eman` command.
-
-## Debugging Tips & Tricks
-TBD
-## Planned enhancements 
-# TLVC File Transfer Guide
-
-**Serial communications**
-
-Transferring limited size ascii files can be done with reasonable reliability via serial lines and terminal emulation. Using `cat > filename` on TLVC and then pasting text into the terminal is reasonably efficient. If this fails marginally (losing a few bytes here and there), turn off echo in order to reduce the interrupt load on the system:
-
-```
-stty raw; cat > filename; stty -raw
-```
-or use the `sercat` command:
-```
-sercat > filename
-```
-Terminate such transfers with ^D (EOF).
-
-To check whether the transfer was error free, use the `sum` command at both ends, after ensuring that the byte count is exactly the same (`ls -l`). Note that it takes only an extra newline or CR at the end of the file to make the `sum` command useless.
-
-Even binary files may be transferred this way by first converting them to ascii. Use the `hexdump` command on Linux:
-```
-hexdump -e '"%06.6_ax:" 8/1 " %02x" " " 8/1 " %02x" "  " ' -e '16/1 "%_p" "\n"' "$@"
-```
-to create the ascii file, then transfer it and use `hd -r` on TLVC to convert it back.
-
-A far more efficient (and traditional!) way is using `uuencode` and `uudecode`. Instead of turning 16 bytes into 69 which `hd` does, `uuencode` converts 2 bytes into 3 ascii characters. The commands are part of the `uucp` package. The (simplified) syntax is
-```
-uuencode newname < inputfile > outputfile
-```
-where `newname` is the filename to be used when the file is decoded and recreated. Even the filemode (protection codes) is stored in the encoded file and will be restored during decoding – if possible. To decode, simply give the command
-```
-uudecode < inputfile
-```
-and the original file (and filename + modes) will be recreated. There are many options to override the defaults, check the man-pages for details.
-
-Transferring text or uuencoded binary files from TLVC via serial is usually easy (and reliable) since most systems will have no problems keeping up with the speed of the TLVC system.
-
-Mechanisms to make serial transfers binary and fully reliable - Kermit, X/Y/Z-modem etc. - are forthcoming. 
-
-### TLVC networking
-As mentioned above, TLVC now supports several different ISA-based Ethernet interfaces and a solid TCP/IP implementation in the `ktcp` user space process. Application level `telnet`, `ftp` and `http` protocols are supported. The quality and diversity of this support is improving constantly. Until recently, the `urlget` program was the key to move files into TLVC. Now, the `ftp` user application and the `ftpd` server deamon implement most basic `ftp` commands, enabling the use of visual file managers like FileZilla with TLVC.
+# TLVC Networking Support
+TLVC supports several different ISA-based Ethernet interfaces and a solid TCP/IP implementation via the `ktcp` user space process. Application level `telnet`, `ftp` and `http` protocols are supported. The quality and diversity of this support is improving constantly. Until (approximately) 2020 the `urlget` program was the key to move files into TLVC. Now, the `ftp` user application and the `ftpd` server deamon implement most basic `ftp` commands, enabling interactive file transfers and the use of visual file managers like FileZilla with TLVC.
 
 Verify that the ethernet interface was actually configured correctly during boot by looking at the console boot messages where you should see something like one of these lines (depending on your configuration):
 ```
@@ -104,6 +58,57 @@ ne0=9,0x380,,0x80
 #root=hda1 ro           # root hd partition 1, read-only    
 ```
 Which daemons to start automatically is configured in the `/etc/net.cfg` file. The examples in the file are reasonably self-explanatory.
+
+
+## Networking Software
+### ktcp
+TBD
+
+### Ethernet Drivers
+TBD - For now take a look at the man-pages for the available drivers, `wd`, `ne`, `3c`. Remember that these `man`-pages are available from your development directory on the host, by using the `eman` command.
+
+### Debugging Tips & Tricks
+TBD
+## Planned enhancements 
+
+
+# TLVC File Transfer Guide
+
+**Serial communications**
+
+Transferring limited size ascii files can be done with reasonable reliability via serial lines and terminal emulation. Using `cat > filename` on TLVC and then pasting text into the terminal is reasonably efficient. If this fails marginally (losing a few bytes here and there), turn off echo in order to reduce the interrupt load on the system:
+
+```
+stty raw; cat > filename; stty -raw
+```
+or use the `sercat` command:
+```
+sercat > filename
+```
+Terminate such transfers with ^D (EOF).
+
+To check whether the transfer was error free, use the `sum` command at both ends, after ensuring that the byte count is exactly the same (`ls -l`). Note that it takes only an extra newline or CR at the end of the file to make the `sum` command useless.
+
+Even binary files may be transferred this way by first converting them to ascii. Use the `hexdump` command on Linux:
+```
+hexdump -e '"%06.6_ax:" 8/1 " %02x" " " 8/1 " %02x" "  " ' -e '16/1 "%_p" "\n"' "$@"
+```
+to create the ascii file, then transfer it and use `hd -r` on TLVC to convert it back.
+
+A far more efficient (and traditional!) way is using `uuencode` and `uudecode`. Instead of turning 16 bytes into 69 which `hd` does, `uuencode` converts 2 bytes into 3 ascii characters. The commands are part of the `uucp` package. The (simplified) syntax is
+```
+uuencode newname < inputfile > outputfile
+```
+where `newname` is the filename to be used when the file is decoded and recreated. Even the filemode (protection codes) is stored in the encoded file and will be restored during decoding – if possible. To decode, simply give the command
+```
+uudecode < inputfile
+```
+and the original file (and filename + modes) will be recreated. There are many options to override the defaults, check the man-pages for details.
+
+Transferring text or uuencoded binary files from TLVC via serial is usually easy (and reliable) since most systems will have no problems keeping up with the speed of the TLVC system.
+
+Mechanisms to make serial transfers binary and fully reliable - Kermit, X/Y/Z-modem etc. - are forthcoming. 
+
 
 ## FTP - client and server
 
