@@ -4,9 +4,20 @@ TBD
 
 # Configuring the system
 
+## Kernel configuration
+
 The foundation of configuring a TLVC kernel and system is the `menuconfig` tool. Run the setup-script first to get the shell environment right (`cd` to the root directory of the installation and run `. ../env.sh?`). Then run `make menuconfig` which starts the configuration program. If you're new to the system, just go through the various menus to become familiar with the options and comfortable around the menu structure. 
 
 You can and should use the `more info` option to learn more about some of the options, but unfortunately not all options are explained and quite a few of the explanations are outdated. The following chapters will introduce you to some (eventually most) of the contents and terms you'll meet in `menuconfig`.
+
+## Adapting to your hardware
+
+Setting hardware parameters in the source code
+
+## Runtime Configuration: Using `bootopts`
+
+Everything about `bootopts`
+
 
 
 # XMS Support 
@@ -42,6 +53,7 @@ A piece of practical advice: If you have a 286 or higher processor and XMS memor
 How many buffers to configure? Max is 2500, but there is a price to pay: Buffer headers take up RAM space in conventional memory, leaving less RAM for processes and applications. Also, if you have lots of buffers and you system crashes, you may loose a lot of data or work, even if you set your `bootopts` `SYNC` option to synchronize frequently. And finally, depending on the speed of your storage peripherals and CPU, syncing lots and lots of buffers takes time. It may be better (less noticeable) to sync 250 buffers often than 2500 buffers less often.
 
 
-
+# Debugging
+Please refer to the [Up and Running with TLVC](https://github.com/Mellvik/TLVC/wiki/Up-and-Running-with-TLVC) Wiki page.
 
 MORE to come
