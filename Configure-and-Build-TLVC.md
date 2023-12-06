@@ -18,6 +18,11 @@ Setting hardware parameters in the source code
 
 Everything about `bootopts`
 
+## Making boot-floppies
+
+
+## Setting up a hard disk
+
 
 
 # XMS Support 
