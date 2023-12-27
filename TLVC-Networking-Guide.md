@@ -17,15 +17,15 @@ eth: 3c0 at 0x300, irq 15, (3c509) MAC 00:a0:24:67:7f:b1 (HWconf: 330/9), flags 
 ```
 Use the `ps` command to check that the network is up and running (look for the `ktcp`-process and the telnetd and ftpd daemons):
 ```
-# ps                                                                            
-  PID   GRP  TTY USER STAT CSEG DSEG  HEAP   FREE   SIZE COMMAND                
-    1     0      root    S 3240 33ef  3072   2012  12864 /bin/init 4            
-   22    22    1 root    S 3564 36ff     0   1966  13136 /bin/getty /dev/tty1   
-   23    23   S0 root    S 3cca 71d3  1164   8860  66688 -/bin/sh               
-   24    24   S1 root    S 3cca 76e0  1164   8788  66688 -/bin/sh               
-   11    11      root    S 513b 63b2  3072  32690  75696 ktcp -b -p wd0 10.0.2.15 10.0.2.2 255.255.255.0                                                                   
-   15    15      root    S 5591 4c2e     0   1996  15376 telnetd                
-   18    18      root    S 5c26 5719     0  11406  32992 ftpd                   
+# ps
+  PID   GRP  TTY USER STAT CSEG DSEG  HEAP   FREE   SIZE COMMAND
+    1     0      root    S 3240 33ef  3072   2012  12864 /bin/init 4
+   22    22    1 root    S 3564 36ff     0   1966  13136 /bin/getty /dev/tty1
+   23    23   S0 root    S 3cca 71d3  1164   8860  66688 -/bin/sh
+   24    24   S1 root    S 3cca 76e0  1164   8788  66688 -/bin/sh
+   11    11      root    S 513b 63b2  3072  32690  75696 ktcp -b -p wd0 10.0.2.15 10.0.2.2 255.255.255.0
+   15    15      root    S 5591 4c2e     0   1996  15376 telnetd
+   18    18      root    S 5c26 5719     0  11406  32992 ftpd
    27    23   S0 root    R 4e67 5f9f  1024   1188  13568 ps
 #
 ```
@@ -45,12 +45,15 @@ Starting daemons 'telnetd' 'ftpd -d'
 ## boot options max size 511 bytes                                              
 console=ttyS0,38400 debug net=ne0 3 # serial console, multiuser, networking     
 #TZ=MDT7                # timezone                                              
-#QEMU=1 net=ne0         # ftpd on QEMU                                          
+#QEMU=1                 # ftpd on QEMU                                          
 HOSTNAME=tlvc1          # set network IP from /etc/hosts                        
+LOCALIP=10.0.2.16       # This machine's IP address
 GATEWAY=10.0.2.2                                                                                                                       
 ne0=9,0x380,,0x80
 #wd0=11,0x320,0xCC00,0x80
 #3c0=15,0x300,,0x80
+netbufs=2,1
+chs0=980,4,17
 #comirq=,,7,10
 #init=/bin/init 3 n     # multiuser serial no /etc/rc.d/rc.sys                  
 #init=/bin/sh           # singleuser shell                                      
@@ -59,6 +62,60 @@ ne0=9,0x380,,0x80
 ```
 Which daemons to start automatically is configured in the `/etc/net.cfg` file. The examples in the file are reasonably self-explanatory.
 
+## Network Configuration
+The system allows for many ways to tune the network - low level and application level. Many but not all these tuneables are available via the `bootopts` file as exemplified above. Some of them, like the NIC (network card) configuration, may be obvious, others require more of an explanation. Keep in mind that the NICs have their own `man`-pages with plenty low level details.
+
+Here's a list of important network configuration considerations and non-obvious options:
+- In order to keep the kernel as small as possible, use `menuconfig` to enable/disable just the interface(s) you need.
+- The NICs are auto-configuring, which means that the system looks for them at boot-time and configures those found. Activation occurs later.
+- Only one NIC be active at any time. You can switch between them at run-time using the `net stop` and `net start` commands. E.g. to switch from the currently active interface (say, `ne0`) to the `wd`-interface, use the command `net stop; net start wd0`. And then, if you'd like to switch back, `net stop; net start ne0`.
+- If the `net=` option is found in the `bootopts` file - like `net=ne0`- the system will run the `net ne0` command at startup time and configure the network according to the settings in the `/etc/net.cfg` file. Otherwise the net must be started manually.
+- Some times, in particular when looking for boot problems, it is convenient to just turn off a NIC without going through the hassle of building a new kernel. The IO address part of the configuration line in `bootopts` may be set to zero to achieve this, as in `ne0=9,0x0,,0x80`. When booting, the kernel will report the interface as 'disabled'.
+- Use the `QEMU=1` directive if running on QEMU and intending to use `ftp`.
+- The `netbufs=` directive instructs the kernel to allocate the specified number of receive and transmit buffers (respectively) for the NIC. See the next paragraph for details about this.
+- The IRQ line for NICs is not allocated at boot time but rather when the network is started. This allows all (currently 3) network interfaces to share the same IRQ. This means that the kernel's boot message about a NIC found (as in `eth: ne0 at 0x320, irq 2, (ne1k) MAC 00:1f:11:02:60:2d, flags 0x80, bufs 2r/0t`), doesn't mean the NIC will work, but that something is present at the given address. It does not try to verify that it really is what the configuration (or `bootopts`) says it is. For details about the boot configuration message, head over to the man page, as in `man ne`.
+- Be aware that the 3Com `el0` NIC may not give up its IRQ line when shut down. There isn't much to do about this. These interfaces were not made to do this at all, it's not part of any specification. The fact that it works on some of them is a strike of luck, not by design.
+
+### The 'netbuf=' directive
+The Ethernet NIC drivers were created to not use buffers, but rather transfer data directory from user/process space to/from the buffers on the NIC cards. This works well, but limits performance in many situations. Thus the ability to use buffers was added. At the time of writing, the `ne2k` driver is the only one supporting this, but the other interfaces will be added to the club in 2024.
+
+The addition of 'dynamic' network buffering opened up a number of options which were too tempting to not take advantage of. These are sweet in the `netbuf.h` file in the arch/i86/drivers/net` directory. The following excerpt from that file explains the basics:
+```
+
+/* Buffer configuration for TLVC Ethernet NICs
+ *
+ * There are 3 buffer strategies:
+ * - No buffers: The driver is moving data directly to/from the requester
+ *	(via far mem move).
+ * - Static buffers: The number of send and receive buffers specified in the
+ *	NET_OBUFCNT and NET_IBUFCNT defines are allocated statically at
+ *	compile time. The BUFCNT numbers may be 0, in which case the driver
+ *	will run as if NO_BUFS was set (except the extra code is compiled in).
+ * - Heap allocation: Buffer space is allocated from the kernel heap, which 
+ * 	is slightly different from static allocation in that memory is 
+ * 	allocated only if the network is running. Memory consumption will be 
+ * 	slightly higher because of the headers in the heap allocation.
+ *
+ * When HEAP allocation is used, the # of buffers may be set in /bootopts via
+ * the 'netbufs=' directive. 'netbufs=2,1' means 2 receive buffers, 1 transmit
+ * buffer. The kernel will not do sanity checking on the netbufs= numbers,
+ * it's entirely possible to make the system unbuutable by requesting too many
+ * buffers. 2,1 or 2,2 are reasonable choices for regular usage. Again, zero is
+ * a valid selection and will turn off buffers entirely.
+ * When using heap allocation, a header strucure per buffer is also 
+ * allocated from the heap, 6 bytes per buffer.
+ *
+ * AGAIN: zero buffers is always a valid choice - which complicates the driver 
+ * somewhat but makes benchmarking much more convenient.
+ */
+```
+The default setting is to use heap allocation, which is the most flexible since it allows you to turn off buffering and reclaim all the memory without recompiling the kernel. 
+
+How many buffers should be allocated? On TLVC, RAM is a scarce resource - as is performance. `netbufs=` is a very convenient tool to balance the two - and not the least, to experiment. Remember though that the `bootopts` file and thus the `netbufs=` setting is read at boot time only. Changes need a reboot.
+
+In general, a 2,1 setting (2 receive buffers, 1 transmit buffer - each buffer can contain a complete Ethernet packet, 1536 bytes) is good. Experiment with 0,0 to see if buffering is contributing at all, your mileage will vary wildly depending on the speed of the machine. The slower the machine, the more valuable the receive buffers, and the less valuable the transmit buffers. On a PC/XT, 3,0 is good. On a 386 @25MHz or higher, 2,1 or 2,2 is good (at the time of writing , the jury is still out on the value of more than one transmit buffer given the internal architecture of the kernel).
+
+More considerations about speed, buffers and balance in the section about `ktcp` below.
 
 ## Networking Software
 ### ktcp
@@ -70,7 +127,8 @@ TBD - For now take a look at the man-pages for the available drivers, `wd`, `ne`
 ### Debugging Tips & Tricks
 TBD
 ## Planned enhancements 
-
+- Add net buffer support to all drivers
+- Add UDP support
 
 # TLVC File Transfer Guide
 
