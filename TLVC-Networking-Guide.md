@@ -2,7 +2,7 @@
 
 TLVC inherited a relatively complete and reliable networking platform from ELKS: A reliable TCP/IP network stack and drivers to support the 10Mbps Ethernet and serial network connections (SLIP) networks. Since the fork, `ktcp` – the TCP/IP protocol engine – and the underlying drivers have been enhanced with stability and speed improvements and some bug fixes.
 
-At the application level, TLVC supports the `telnet`-protocol (inbound and outbound) for interactive access, the `ftp`-protocol (inbound and outbound) for file transfers and `http` via the `TLVC httpd` server. The `ftp/ftpd` client/server pair have been written from scratch for ELKS/TLVC and include special functionality to accommodate a QEMU setting (se below).
+At the application level, TLVC supports the `telnet`-protocol (inbound and outbound) for interactive access, the `ftp`-protocol (inbound and outbound) for file transfers and `http` via the `TLVC httpd` server. The `ftp/ftpd` client/server pair have been written from scratch for ELKS/TLVC and include special functionality to accommodate a QEMU setting (see below).
 
 In addition to this document, there are many details to be found in the `man`-pages, like `man ktcp` or `man ne` - the latter for info about the NE1k/NE2k Ethernet drivers. 
 
@@ -116,7 +116,7 @@ Mechanisms to make serial transfers binary and fully reliable - Kermit, X/Y/Z-mo
 The interactive `ftp` client works like most ftp-clients for Linux, Unix and other OSes. Please refer to Linux `ftp`-man pages for general info. The following paragraphs discuss the exceptions to the 'standard'.
 
 **Command line options**
-The `ftp`-client recognises the following command line options:
+The `ftp`-client recognizes the following command line options:
 ```
 -u - username
 -p - password
@@ -232,7 +232,7 @@ The FTP server (aka ´ftp daemon´) is normally started automatically with the `
 
 The server implements most of the regular `ftp` commands  and will tell you if a command is not implemented. In most cases it will detect if the remote client is Linux or Unix, and set binary (image) mode automatically. The SITE command is supported and enables (among other things) a file transfer delay to be specified, which enables file transfers between TLVC systems to run reasonably smooth. In most cases, such delays (on client and server sides) are set automatically because the programs recognize the TLVC platform as a special case.
 
-Likewise, the server will automatically detect QEMU and make adjustments accordingly (see above).
+Likewise, the server will check for the QEMU environment variable and make adjustments accordingly (see above).
 
 >>>> MORE ABOUT SPECIAL SERVER COMMANDS <<<<
 
