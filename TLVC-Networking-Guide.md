@@ -7,15 +7,15 @@ At the application level, TLVC supports the `telnet`-protocol (inbound and outbo
 In addition to this document, there are many details to be found in the `man`-pages, like `man ktcp` or `man ne` - the latter for info about the NE1k/NE2k Ethernet drivers. 
 
 # TLVC Networking Support
-TLVC supports several different ISA-based Ethernet interfaces and a solid TCP/IP implementation via the `ktcp` user space process. Application level `telnet`, `ftp` and `http` protocols are supported. The quality and diversity of this support is improving constantly. Until (approximately) 2020 the `urlget` program was the key to move files into TLVC. Now, the `ftp` user application and the `ftpd` server deamon implement most basic `ftp` commands, enabling interactive file transfers and the use of visual file managers like FileZilla with TLVC.
+TLVC supports several different ISA-based Ethernet interfaces and a solid TCP/IP implementation via the `ktcp` user space process. The quality and diversity of this support is improving constantly. Until (approximately) 2020 the `urlget` program was the key to move files into TLVC. Today, the `ftp` user application and the `ftpd` server deamon - which implement most basic `ftp` commands, represent the most convenient file transfer mechanism, enabling interactive file transfers and the use of visual file managers like FileZilla with TLVC.
 
-Verify that the ethernet interface was actually configured correctly during boot by looking at the console boot messages where you should see something like one of these lines (depending on your configuration):
+You should verify that the ethernet interface was actually configured correctly during boot by looking at the console boot messages which should show one or more of these lines (depending on your configuration):
 ```
 eth: ne0 at 0x380, irq 9, (ne1k) MAC 00:1f:11:02:60:2d, flags 0x80
 eth: wd0 at 0x320, irq 11, ram 0xcc00, (wd8013) MAC 00:00:C0:BC:8F:4B, flags 0x80
 eth: 3c0 at 0x300, irq 15, (3c509) MAC 00:a0:24:67:7f:b1 (HWconf: 330/9), flags 0x80
 ```
-Use the `ps` command to check that the network is up and running (look for the `ktcp`-process and the telnetd and ftpd daemons):
+Use the `ps` command to check that the network is up and running (look for the `ktcp`-process and the `telnetd` and `ftpd` daemons):
 ```
 # ps
   PID   GRP  TTY USER STAT CSEG DSEG  HEAP   FREE   SIZE COMMAND
@@ -60,15 +60,16 @@ chs0=980,4,17
 #console=ttyS0,19200    # serial console                                        
 #root=hda1 ro           # root hd partition 1, read-only    
 ```
-Which daemons to start automatically is configured in the `/etc/net.cfg` file. The examples in the file are reasonably self-explanatory.
+Which daemons to start automatically is configured in the `/etc/net.cfg` file. The examples in the file are reasonably self-explanatory. Note that the `httpd` daemon has to be enabled manually.
 
 ## Network Configuration
 The system allows for many ways to tune the network - low level and application level. Many but not all these tuneables are available via the `bootopts` file as exemplified above. Some of them, like the NIC (network card) configuration, may be obvious, others require more of an explanation. Keep in mind that the NICs have their own `man`-pages with plenty low level details.
 
 Here's a list of important network configuration considerations and non-obvious options:
 - In order to keep the kernel as small as possible, use `menuconfig` to enable/disable just the interface(s) you need.
-- The NICs are auto-configuring, which means that the system looks for them at boot-time and configures those found. Activation occurs later.
-- Only one NIC be active at any time. You can switch between them at run-time using the `net stop` and `net start` commands. E.g. to switch from the currently active interface (say, `ne0`) to the `wd`-interface, use the command `net stop; net start wd0`. And then, if you'd like to switch back, `net stop; net start ne0`.
+- The NICs are auto-configuring, which means that the system looks for them at boot-time and configures those found. Activation occurs later. 
+- The installed NICs must be configured to use the IO address specified in `bootopts` files, or - if there is no `bootopts` line for the NIC, the setting in the `ports.h` header file. And exception from this rule is the 3Com 3C503 NIC (`el0`), which allows the IO address from `bootopts` to override the preprogrammed address.
+- Only one NIC may be active at any time. You can switch between them at run-time using the `net stop` and `net start` commands. E.g. to switch from the currently active interface (say, `ne0`) to the `wd`-interface, use the command `net stop; net start wd0`. And then, if you'd like to switch back, `net stop; net start ne0`.
 - If the `net=` option is found in the `bootopts` file - like `net=ne0`- the system will run the `net ne0` command at startup time and configure the network according to the settings in the `/etc/net.cfg` file. Otherwise the net must be started manually.
 - Some times, in particular when looking for boot problems, it is convenient to just turn off a NIC without going through the hassle of building a new kernel. The IO address part of the configuration line in `bootopts` may be set to zero to achieve this, as in `ne0=9,0x0,,0x80`. When booting, the kernel will report the interface as 'disabled'.
 - Use the `QEMU=1` directive if running on QEMU and intending to use `ftp`.
