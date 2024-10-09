@@ -64,6 +64,66 @@ TBD
 ### Polled vs. interrupt driven
 TBD
 
+## TLVC, IDE and the XT/IDE catastrophe 
+
+[TL;DR]: Check out the summary at the bottom.
+
+I know the heading sounds like click-bait, but it isn't. The 'catastrophe' is real enough if approaching the subject from the right (actually wrong) angle. Here's the thing: While XT/IDE is a welcome addition to any XT class machine, they're a BIG mess. Not so much for the DOS user or any other environment in which the BIOS is being used for IO, but for those of us writing drivers, accessing the hardware directly, bypassing the built in BIOS code that tries its best too hide the mess.
+
+Actually, XT/IDE is a royal mess regardless. Just take a look at all kinds of technical discussion fora - Reddit, Substack, VCF, etc. What's so messy about it? Well, first there is the BIOS software, the versions, what it does, what it does not and how it does it. Then there is the IO address, interrupts and other settings. And finally, there's the registers. It seems - from the outside - that everything that may be messed up, has been messed up. Like the simplest of things - the base address for IO access. The PC/AT introduced two standard addresses, one for the first (primary) controller, one for the 2nd. In both cases we can add 0x206 to get the to so-called control register (which is used only solely to reset the controller).
+
+XT/IDE doesn't keep any of that. The typical (default) IO address is 0x300, which potentially collides with any number of other interfaces such as network (NIC) cards. Can it be changed? Sure, most controllers have switches that allow a host of different settings, but there is a snag, actually two: If the address or any other jumper/switch setting is changed, the BIOS code needs to change too, which means reflashing. Not all that big of a deal, there are tools for that, but using them is not for the faint of heart and finding the tool that matches your version of the BIOS may be tedious. IOW something most users will avoid. Why not let the interface read its own switches and adjust? Yes, I know - that would take e additional logic and add cost. BTW, now that we're writing a driver, do we need the BIOS code in the first place? After all there is a switch/jumper to disable it? However undesirable the answer is still yes: We need the ability to boot off of the XT/IDE 'drive', so the BIOS code needs to work. If we don't need the boot ability, turn it off and we can play with the switch and jumpers freely.
+
+The other port address related issue is that while the span of jumper selectable addresses is big, it does not include the AT standard IDE interface addresses @ 0x1F0 and 0x170 - in most cases it starts at 0x200 and stretches to 0x3ff. Why? It probably saves a little bit of logic on the board, but still, what about usability?
+
+Similarly, the control register address mentioned above is not where you would expect (base address + 0x206), but instead resides at base address + 14 if we're using the XT/IDE V1 or 'compatible mode' (more about this misnomer below), add another 8 if using 'hispeed' mode (as opposed to 'compatibility mode'), another jumper selectable setting on many controller cards. Or - and yes, there are more variants - if using the CF-Lite version, neither of these offsets will work, so we add 0x1c to the base address to get to the control register instead. Phew, shake off that sweat...
+
+These are complications, the kind of pain-in-the-rear differences that annoys a (software) developer. Not complicated but incompatible and extra work, extra testing. Fixed, tested and forgotten. The next challenge is a lot more complicated and demanding: They - the XT/IDE developer community - decided to screw around with the IDE register addresses. So much for compatibility. Seriously, the main point of IDE is/was that you could plug in any IDE drive into any machine and it just worked. Even when the Compact Flash (CF) cards came along we were home free because the interface was, yes, IDE. And it worked.
+
+Why the f… did they do that? Performance - and more about that in a minute. First - and before the feeling of complete disaster settles - it's not all bad. XT/IDE rev 1 – and later revisions in so called 'compatibility mode' – keep the original IDE register set, just adds one register at the end, address base+8: The high byte of data IO. This is good. 
+
+It means that if the connected drive or CF card is told to run in 8 bit mode, a standard feature in almost all old drives and CF cards, things will almost work right away. Almost because the default IO address (typically 0x300) must be free to use and as important, the driver is changed to look for the control register in a new place (see above). 
+
+If 8 bit mode is not available OR we want more speed and are willing to make a few minor changes in the driver, there is the extra (hi byte) data register I mentioned. The controller does 16bit wide IO with the drive and avoids having to turn the drive into 8 bit mode, which is good for speed and compatibility. Nice and flexible.
+
+Relatively easy, which is why it's called 'compatible mode' although 'semi-compatible' would be more appropriate. As it turns out this is also the end of anything akin to IDE compatibility (I'm exaggerating, but not much). In order to understand why this mess even started, keep in mind that we're talking XT class (very slow) systems. Every little speed improvement is big deal. Given the components at hand, how can higher speed be achieved? You guessed it - a clever trick that completely ruins compatibility. Then thing is, even though we're talking 8bit ISA-bus systems and 8088 with its multiplexed 16bit address bus, the processor still has word-wide IO instructions. These word-wide instructions, effectively two single byte operations, turn out to be significantly faster than issuing two separate IO instruction from a program. So if the two 8bit registers to be accessed can be placed adjacently, we can use `inw` and `outw` and reap the benefits. 
+
+I don't know how much of a benefit we're talking about, but apparently big enough for the XT/IDE folks to pursue it. 
+Going back to the 'compatible' V1 interface we discussed above, with the low byte at <base address> and the hi byte at <base address + 8>, how do we make them adjacent? Not immediately obvious but then it becomes very clear: We swap the A0 and A3 address lines. 
+Surprised? Me too - at first. You just cannot do that. But they did. And all by a sudden, the hi byte is just where we want it to be and the pair can be accessed by word-instructions. The other registers? Scattered at even addresses between <base address> and <base address + 15>. OK, 'scattered' is an exaggeration, there is obviously a system to it: `new_reg_addr = old_reg_addr + (old_reg_addr&1)*7`. IOW - registers at even addresses remain in place, those at odd addresses have moved 7 bytes up.
+
+![B1D4B526-D504-4E18-91EF-B32A813AFDF1_1_102_o](https://github.com/user-attachments/assets/546dd92d-6631-4b79-a337-fe6a6687efbf)
+
+### XT/CF-Lite
+
+This is XT/IDE from V2 and onward, often referred to as 'hispeed mode'. Not so bad after all, is it? I guess that depends, but this is not the end of it. There is more, specifically the so-called CF-Lite version, typically an ISA card with a CF socked on the card itself instead of a 40pin connector. 'Lite' because it's really stripped of everything possible, even sanity - at least that was my first impression (and this was the first XT/IDE card I came in contact with). It makes no attempt to do 16 bit IO with the CF card, in fact the upper IDE 8 datalines aren't even connected. It's a pure 8bit device. So why are the registers seemingly dispersed all over and in a pattern different from the hispeed version above? A closer look reveals a more benign (!) or understandable picture: The A0 line from the bus is not connected to IDE bus (that is, the CF card connector), and the rest of the lines (which means 3 of them, since that's how many it takes to address 8 IDE registers) are shifted right, A1-ISA -> A0-CF, A2-ISA -> A1-CF etc. The result is that seen from the bus (and thus the computer), the registers are now 2 apart. Assuming 0x300 as base address, they're at 0x300, 0x302, etc. 
+
+![IMG_8944](https://github.com/user-attachments/assets/e3e634a6-1ba8-4e8c-8ee1-963625fb4784)
+
+Again, you probably think, just like me, why? And again, the reason is performance, the key is using word IO instructions and the  gain possibly even more elusive than in the ´hispeed´case above. Not immediately obvious, at least not to me, but an `inw 0x300` instruction (which is the same as `inb 0x300; inb 0x301`) will now translate to two identical reads from the 8 bit IDE data register at address 0, delivering a full word. Smart? Sure - and in this case it's quite easy to map to the new register positions, although yet another variant undeniably increases complexity another notch.
+
+While on the subject of disconnected or not-connected lines, the CF-Lite controller does not support interrupts. Like the upper data lines, the physical lines is just not there. Most other XT/IDE cards seem to have it, with a jumper selection between reasonable values, IRQ2-7.
+
+### Card Configuration
+
+Finally, what about card configuration, how hard is it? It's not but the language is hard to understand for 'outsiders'. Like, would like `XT-CF PIO8` or maybe `XT-CF PIO8 (BIU Offload)` ? While making the wrong choices is never dramatic in the sense it doesn't break anything, it is annoying to have to do trial and error because the interface is so cryptic. In all fairness, there is a manual out there, quite good actually (https://www.xtideuniversalbios.org/), make sure you read it before starting, it will save you some time. It will not, however, prevent you from making mistakes, because even the prose is hard to understand at times. Also, like I mentioned above, you may have to search for a while to get the right version of the [XTIDECFG.COM](http://xtidecfg.com/) program. It may be worth it. I have not timed the difference between 'compatible' mode and 'hispeed' mode, but only getting the IO address away from the 0x300 slot was an incredible blessing. As was stopping the BIOS software from trying to find more than one such card on the bus, a 10 second wait.
+
+If you made it all the way through to this paragraph, you're more than average interested. I wrote this because it took me too long to figure everything out. And in a few months I will have forgotten many of the details. Now I have somewhere to look. If it helps you too, all the better. 
+
+### Summary
+In short, this post is about writing drivers for the XT/IDE family of mass storage interfaces. It makes the following key observations:
+- XT/IDE V1 is almost compatible with 'standard' AT/IDE. IO port addresses are different, the control ports I located differently and the device must either be set to 8bit mode and all IO passed through the data register, or the 'new' hibyte register must be used to get/put the upper half of each word.
+- XT/IDE V1 and later introduces a 'hispeed' mode which changes the register addressing in such a way that the low byte data register and the hi byte data register become neighbors. That way, word IO may be used instead of byte IO, speeding up things considerably. The price is that most registers now have new addresses and all backwards compatibility is gone.
+- XT/CF-Lite is very 'lite': Only 8 of the IDE datalines used, so a CF card will always have to be in 8bit mode. Again the register addresses have been modified, in this case the original order is kept but every register now has an even address, like 0,2,4,6 etc., instead of the regular 0,1,2,3,4. The benefit is (again) that word instructions can be used for IO, increasing the speed. 
+- Most, probably all XT/IDE cards may be configured and/or upgraded via a utility called IDECFG.COM or XTIDECFG.COM. 
+
+Links
+- ![](https://minuszerodegrees.net/xtide/XT-IDE%20-%20Register%20map.jpg)
+- Glitchworks IDE page http://users.glitchwrks.com/~glitch/xt-ide.html
+- A great intro and overview with links: https://www.minuszerodegrees.net/xtide/rev_4/XT-IDE%20Rev%204%20-%20general.htm
+- ![](https://www.minuszerodegrees.net/xtide/rev_4/XT-IDE%20Rev%204%20-%20jumper%20configuration%20-%20IDE%20functionality.jpg)
+
+
 ## The Direct Floppy Driver
  
 The direct floppy driver in TLVC was originally written by Linux Torvalds in the early 90s. If that sounds like a good thing, it's not. The only good thing about it is that it's old - like the machines TLVC is targeted to. 
