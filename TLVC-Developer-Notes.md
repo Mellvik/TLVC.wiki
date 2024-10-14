@@ -41,7 +41,9 @@ The question is - how to tell TLVC the _actual_ (or 'preferred' if you like) CHS
 - Add a boot config (/bootopts) setting to specify the CHS value to use.
 - Hardcode (not really acceptable).
 
-Querying the BIOS is the easiest, `/bootopts` is the best - not the least because it allows us to juggle the cylinder values at boot time instead of at compile time. And `/bootopts` is the one selected. As of December 2023 you can add a statement like `chs0=615/4/17` in `/bootopts`, and these values will be used of the system finds an old IDE drive as unit 0. This trick is currently supported for IDE drive 0 only. By the way, the example, `615/4/17`, is the value to use if your system has an original 20M drive type 2.
+Querying the BIOS is the easiest, `/bootopts` is the best - not the least because it allows us to juggle the cylinder values at boot time instead of at compile time. And `/bootopts` is the one selected. As of December 2023 you can add a statement like `hdparm=615,4,17,-1` in `/bootopts`, and these values will be used of the system finds an old IDE drive as unit 0. The 4th number is WPCOM, write precompensation as discussed above. A second quadruple may be added for a 2nd drive. This parameter is also used by the MFM (xd) driver. 
+
+By the way, the example, `615,4,17`, is the value to use if your system has an original 20M drive type 2.
 
 Again, the CHS trickery is only useful in order to preserve compatibility with other OSes using the same disk. If not, using the drive's native values is always better. 
 
@@ -116,8 +118,8 @@ If you made it all the way through to this paragraph, you're more than average i
 
 ### Summary
 In short, this post is about writing drivers for the XT/IDE family of mass storage interfaces. It makes the following key observations:
-- XT/IDE V1 is almost compatible with 'standard' AT/IDE. IO port addresses are different, the control ports I located differently and the device must either be set to 8bit mode and all IO passed through the data register, or the 'new' hibyte register must be used to get/put the upper half of each word.
-- XT/IDE V1 and later introduces a 'hispeed' mode which changes the register addressing in such a way that the low byte data register and the hi byte data register become neighbors. That way, word IO may be used instead of byte IO, speeding up things considerably. The price is that most registers now have new addresses and all backwards compatibility is gone.
+- XT/IDE V1 is almost compatible with 'standard' AT/IDE. IO port addresses are different, the control ports is located differently and the device must either be set to 8bit mode and all IO passed through the data register, or the 'new' hibyte register must be used to get/put the upper half of each word.
+- XT/IDE V2 and later introduces a 'hispeed' mode which changes the register addressing in such a way that the low byte and hi byte data registers become neighbors. That way, word IO may be used instead of byte IO, speeding up things considerably. The price is that most registers now have new addresses and all backwards compatibility is gone.
 - XT/CF-Lite is very 'lite': Only 8 of the IDE datalines used, so a CF card will always have to be in 8bit mode. Again the register addresses have been modified, in this case the original order is kept but every register now has an even address, like 0,2,4,6 etc., instead of the regular 0,1,2,3,4. The benefit is (again) that word instructions can be used for IO, increasing the speed. 
 - Most, probably all XT/IDE cards may be configured and/or upgraded via a utility called IDECFG.COM or XTIDECFG.COM. 
 
