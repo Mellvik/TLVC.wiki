@@ -35,7 +35,7 @@ Here's the thing: Once the tooling is in place, the Dream System equals using QE
 The list goes on - but the point has been made.
 
 ## Dream System II
-The Dream System is an AT architecture - and a fast one, which is good. It is also a very different environment from the original PC or XT, with its 8bit bus and 4.77MHz clock. Another environment to be supported by TLVC and thus one that has to be tested.
+The Dream System is an XT architecture - and a (relatively) fast one. It is also a very different environment from the original PC or XT, with their 8bit bus and 4.77MHz clock. Another environment to be supported by TLVC and thus one that has to be available for testing.
 
 After repairing, playing with and writing drivers for the IBM 5155 X portable and the Compaq Portable Plus, I decided it was time for simplification. These monsters are charming and deliver impressive performance with their limited resources but they're still monsters. IOW - time for Dream System II. The XT Dream if you like.
 
