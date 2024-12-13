@@ -1,1 +1,1 @@
-TBD
+TLVC works well with many different x86 emulators. Here are some experiences, trick, tips and advice about some of them.
