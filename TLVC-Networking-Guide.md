@@ -390,7 +390,7 @@ Like before, username and password may be omitted if anonymous ftp is supported 
 httpget [-h] [-d] [-p] host[:port] filepath > localfile
 ```
 
-### OUTBOUND HOWTO
+** Fetching files via the HTTP daemon **
 
 As mentioned above, files may be transferred out of an TLVC system either using ftp (`ftpput`) or the local http-server. The latter is non-trivial at first, easy when all is set up.
 - Place the file/files to transfer in the `/var/www` directory on TLVC.
