@@ -48,7 +48,7 @@ By the way, the example, `615,4,17`, is the value to use if your system has an o
 Again, the CHS trickery is only useful in order to preserve compatibility with other OSes using the same disk. If not, using the drive's native values is always better. 
 
 ### Multisector Read/Write
-Many IDE/ATA-1 drives (the first generation from the 80s being the exception) have two read/write modes: Single sector and multi sector. The difference is a little different from what you may think: In both cases we send a single command to the drive telling it how many sectors we want read or written. Then the requested data are transferred either one sector at a time or the entire block. Confusing? A little. Here's how it works: 
+Many IDE/ATA-1 drives (the first generation from the 80s being the exception) have two read/write modes: Single sector and multi sector. The difference is not obvious: In both cases a single command is sent to the drive telling it how many sectors to read or write. The difference is this: Single sector means that data are transferred one sector at a time, multisector means 'do the entire block in one operation'. Confusing? A little. Here's how it works: 
 
 _Single sector:_ Send command, say read 6 sectors. Then enter a loop to read one sector, wait for a ready signal from the drive (DRQ), read the next etc. until finished.
 
@@ -156,6 +156,10 @@ So most functions in the driver kick off an action and exit, leaving the next st
 
 In other cases, like turning the spindle motor on or off, the driver initiates the action, sets a timer for the expected number of milliseconds and exits. Then the timer expires and the OS calls the callback handler to continue. In the meanwhile the OS has had complete control to do all kinds of other stuff.
 
+## Floppy Performance - the gory details
+
+TBD
+
 ## TLVC NIC driver development
 
 TLVC inherited the general driver API from ELKS, which remains unchanged. However, there is more to a driver interface than the API itself - In particular in a system this compact: Global variables, assumptions about the environment, configuration options etc. This document outlines these 'environmental issues' - and is subject to change as the environment evolves.
@@ -230,7 +234,7 @@ slightly higher because of the headers in the heap allocation.
 When HEAP allocation is used, the # of buffers may be set in /bootopts via
 the 'netbufs=' directive. 'netbufs=2,1' means 2 receive buffers, 1 transmit
 buffer. The kernel will not do sanity checking on the netbufs= numbers,
-it's entirely possible to make the system unbootable by requesting too many
+so it's entirely possible to make the system unbootable by requesting too many
 buffers. 2,1 or 2,2 are reasonable choices for regular usage. Again, zero is
 a valid selection and will turn off buffers entirely.
 When using heap allocation, a header strucure per buffer is also 
