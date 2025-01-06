@@ -17,7 +17,7 @@ Or a full floppy images in a few more seconds. Adding to the convenience, the `n
 
 The Compaq Portables had their limitations though. However convenient, they have only two ISA slots in the expansion box, a rather severe limitation - not the least because one of them was needed for additional serial lines.
 
-## The Dream System
+## The Dream System - AT+
 That's where the 'dream system' comes in. Just like the Compaqs, it started almost accidentally. Browsing eBay looking for something else, I noticed this SBC, single board PC with an ISA16 edge-connector. What a neat idea. More searching and the perfect match popped up. A 40MHz 386SX with VGA, 4x serial lines, keyboard connector, AT-style IDE disk interface, floppy interface, 4MB memory on board and SIMM socket for another 16MB. Plus the ISA16 edge-connector. 
 
 ![IMG_0286](https://github.com/Mellvik/TLVC/assets/3629880/a99a15f3-f4c5-418a-9227-7a2e4233b8cf)
@@ -34,13 +34,15 @@ Here's the thing: Once the tooling is in place, the Dream System equals using QE
 
 The list goes on - but the point has been made.
 
-## Dream System II
-The Dream System is an XT architecture - and a (relatively) fast one. It is also a very different environment from the original PC or XT, with their 8bit bus and 4.77MHz clock. Another environment to be supported by TLVC and thus one that has to be available for testing.
+## The Dream System XT
+The 2nd Dream System is an XT architecture - and a (relatively) fast one. Technically it's a true XT clone although faster (8MHz and with a V20 rather than the original 8088 processor. With its 8bit ISA edge connector it fits into a passive backplane just like the AT+ Dream System above. Some CGA or VGA interface, a floppy interface and a disk and we have a great XT environment for testing and development.
 
-After repairing, playing with and writing drivers for the IBM 5155 X portable and the Compaq Portable Plus, I decided it was time for simplification. These monsters are charming and deliver impressive performance with their limited resources but they're still monsters. IOW - time for Dream System II. The XT Dream if you like.
+Like its sibling above, even this system has a history. Here it is: After repairing, playing with and writing drivers for the IBM 5155 X portable and the Compaq Portable Plus, I decided it was time for simplification. These monsters are charming and deliver impressive performance with their limited resources but they're still monsters. IOW - time for Dream System II. The XT Dream if you like.
 
 Elijah Miller has been designing and making XT class boards for some time and I've been following his work on and off. Armed with intent to create the XT Dream, I headed back to his site hoping to find what I needed. I didn't - and everything he had was out of stock - for good. I contacted him about availability - and luck would have it that he was designing a new XT board, more complete than the previous series - exactly what I needed. The new design was fresh from the board manufacturer and Elijah soldered up a working board for me, while I ordered the other required components: The ISA backplane, a VGA card, a floppy/serial card, and a disk controller, the latter not quite XT style but more conveniently a AT/IDE controller with XT support via BIOS.
 
 ![IMG_9898](https://github.com/Mellvik/TLVC/assets/3629880/c2c929be-7313-4d7e-bfa3-10f2c0c4833a)
 
-Some of the system components are still missing as I write this, but the intention is to create an XT system next to the Dream System, possibly with a KVM switch and certainly with CF disk and floppies - 360k and 720k 3.5in. A platform which can accommodate any hardware from that period and allow drivers to be created and tested.The Dream System II.
+Some of the system components are still missing as I write this, but the intention is to create an XT system next to the Dream System, possibly with a KVM switch and certainly with CF disk and floppies - 360k and 720k 3.5in. A platform which can accommodate any hardware from that period and allow drivers to be created and tested. 
+
+More to come.
