@@ -17,16 +17,16 @@ Or a full floppy images in a few more seconds. Adding to the convenience, the `n
 
 The Compaq Portables had their limitations though. However convenient, they have only two ISA slots in the expansion box, a rather severe limitation - not the least because one of them was needed for additional serial lines.
 
-## The Dream System - AT+
-That's where the 'dream system' comes in. Just like the Compaqs, it started almost accidentally. Browsing eBay looking for something else, I noticed this SBC, single board PC with an ISA16 edge-connector. What a neat idea. More searching and the perfect match popped up. A 40MHz 386SX with VGA, 4x serial lines, keyboard connector, AT-style IDE disk interface, floppy interface, 4MB memory on board and SIMM socket for another 16MB. Plus the ISA16 edge-connector. 
+## Dream System I: AT+
+That's where the 'dream system' comes in. Just like the Compaqs, it started almost accidentally. Browsing eBay looking for something else, I noticed this SBC, single board PC with an ISA16 edge-connector. What a neat idea. More searching and the perfect match popped up. A 40MHz 386SX with VGA, 4x serial lines, keyboard connector, AT-style IDE disk interface, floppy interface, 4MB memory on board and SIMM socket for another 16MB. 
 
 ![IMG_0286](https://github.com/Mellvik/TLVC/assets/3629880/a99a15f3-f4c5-418a-9227-7a2e4233b8cf)
 
-This board, a power supply and a 8 slot backplane and we have and extremely powerful and flexible system. A month later it was working - and has been my dream system since. Very responsive, very flexible.
+This board, a power supply and a 8 slot backplane and we have and extremely powerful and flexible system. A month later it was working - and has been my primary development system since. Very responsive, very flexible.
 
 ![IMG_9896](https://github.com/Mellvik/TLVC/assets/3629880/c3b7cddc-fabf-4b92-946f-ba6e07bb2b80)
 
-No enclosure, just the backplane on a piece of styrofoam on a shelf in the garage. A CF card plugged into the HD connector, 3.5 ans 5.25in floppies and any connotation of additional ISA cards, typically 3 or more network cards. Serial lines were connected to a terminal server (a rarity these days, but I got a 4-port unit at a very decent price on eBay), making them available via the network.
+No enclosure, just the backplane on a piece of styrofoam on a shelf in the garage. A CF card with IDE adapter plugged into the HD connector, 3.5 and 5.25in floppies and a collection of additional ISA cards, typically 3 or more network cards. Serial lines were connected to a terminal server (a rarity these days, but I got a 4-port unit at a very decent price on eBay), making them available via the network.
 
 Further, a small PC keyboard and equally small (5") VGA display for occasional use next to the system in the garage. And not the least, a remote controlled power switch so I can powercycle the system from my office if it hangs hard.
 
@@ -34,7 +34,7 @@ Here's the thing: Once the tooling is in place, the Dream System equals using QE
 
 The list goes on - but the point has been made.
 
-## The Dream System XT
+## Dream System II: XT
 The 2nd Dream System is an XT architecture - and a (relatively) fast one. Technically it's a true XT clone although faster (8MHz and with a V20 rather than the original 8088 processor. With its 8bit ISA edge connector it fits into a passive backplane just like the AT+ Dream System above. Some CGA or VGA interface, a floppy interface and a disk and we have a great XT environment for testing and development.
 
 Like its sibling above, even this system has a history. Here it is: After repairing, playing with and writing drivers for the IBM 5155 X portable and the Compaq Portable Plus, I decided it was time for simplification. These monsters are charming and deliver impressive performance with their limited resources but they're still monsters. IOW - time for Dream System II. The XT Dream if you like.
