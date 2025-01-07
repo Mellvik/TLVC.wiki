@@ -3,11 +3,11 @@ _By Helge Skrivervik/@mellvik, January 2025_
 
 This Wiki discusses how TLVC uses memory, how the IO buffer system works and the tools you have at hand to view and tune this precious system resource. Since you're reading this, you know a thing or two about PC memory already, so we'll skip the intro and dive right into it.
 
-Bird's-eye view: TLVC knows about two 'types' of memory (RAM): Conventional memory and XMS. Conventional stretches from address zero to 640k, XMS from 1M and up. The area between the two, known as 'upper memory', occupied by device specific code and RAM is not discussed. XMS is used for disk buffers only - on some 286 and most 386+ systems - if enabled in the kernel configuration. More about this in the Wiki article about the buffer system. 
+Bird's-eye view: TLVC knows about two 'types' of memory (RAM): Conventional memory and XMS. Conventional stretches from address zero to 640k, XMS from 1M and up. The area between the two, known as 'upper memory', occupied by device specific code and RAM is not discussed. XMS is used for disk buffers only - on some 286 and most 386+ systems - if enabled in the kernel configuration. More about this in the buffer system section below. 
 
-The area between 640K and 1M 'belongs' to the hardware installed on the system. BIOS code, buffers, memory mapped devices - used by device drivers when necessary and outside the scope of this post. UMB, Upper Memory Blocks, RAM occupying available space in this region is not supported by TLVC.
+The area between 640K and 1M 'belongs' to the hardware installed on the system. BIOS code, buffers, memory mapped devices and more  used by device drivers when necessary and outside the scope of this post. UMB, Upper Memory Blocks, RAM occupying available space in this region is not supported by TLVC.
 
-About XMS: If the system hangs after boot, before mounting the root file system, disable XMS and retry. XMS may be disabled even if configured, by setting the `xmsbuf=` to zero. This however, does not mean that the two settings do exactly the same thing. More about that in the XMS buffers section below.
+About XMS: If the system hangs after boot, before mounting the root file system, disable XMS and retry. XMS may be disabled even if configured, by setting the `xmsbuf=` to zero. This however, does not mean that the two settings do exactly the same thing. More about this in the XMS buffers section below.
 
 To TLVC, conventional memory has 3 distinct parts: System memory, kernel memory and application memory. Simple and straightforward - so far.
 
