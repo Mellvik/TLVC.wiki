@@ -19,3 +19,6 @@ At this point, getting anything at all on the screen is a major milestone. The b
 # Kernel startup
 
 [TBD]
+
+## Runtime Configuration: Understanding and using `bootopts`
+
