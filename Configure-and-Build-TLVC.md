@@ -22,10 +22,6 @@ If you make changes to any of these (or other kernel header files), a complete r
 
 TBD: More details about menuconfig options
 
-## Runtime Configuration: Using `bootopts`
-
-Refer to the 'Booting and Configuring TLVC' Wiki document
-
 ## Making boot-floppies
 
 TBD
