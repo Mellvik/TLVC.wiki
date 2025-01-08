@@ -139,8 +139,95 @@ tlvc15#
 ```
 
 
-## Application memory
-TBD
+## Main memory
+The main memory or 'application memory' has been described quite a bit already: This is where applications are run after the system is up and running. This is also where the kernel allocates buffers and/or buffer headers, depending on the system configuration (refer to the [Configure and Build TLVC](https://github.com/Mellvik/TLVC/wiki/Configure-and-Build-TLVC) and [Boot, Startup and Runtime Configuration](https://github.com/Mellvik/TLVC/wiki/Boot,-Startup-and-Runtime-Configuration) Wikis for details.) 
+
+Use `meminfo -m` or `meminfo -M` to get an overview of main memory and how it is used. In the example below, note in particular the 'Ext buffers' box at the top. This is the block of external buffers allocated by the kernel at startup as instructed by the `bufs=40` parameter in the `bootopts` file. You will find this buffer in the `meminfo -m` listing looking like this:
+`  C452   MEM     16   95C0   BUF    40960    1`
+```
+tlvc15# meminfo -M
+Kernel heap (DS-base 1423):
+	   SEG   OFFS   SIZE
+ Block 1: 18EF   4CC2  45885 bytes
+ Block 2: 1809   3E6E   1024 bytes
+ Kernel heap total:    46909 bytes
+
+Main memory:
+ Arena 1: 2423 - 9FC0 (506320 bytes, 494K)
+ Arena 2: 119C - 1423 ( 10352 bytes, 10K)
+ Arena 3: 0090 - 00B0 (   512 bytes, 0.5K)
+ Ext buf: 95C0 - 9FC0 ( 40960 bytes, 40K)
+
+9FC0:0 +--------------------+ Top of conv. memory
+       |                    |
+       | Ext buffers        | 40K 
+ +95C0 +- - - - - - - - - - + 
+       |                    |
+       |                    |
+       |                    |
+       | Main memory        | 494K Arena 1
+       |                    |
+       |                    |
+2423:0 +--------------------+ Kernel DS end
+       |                    |
+       | Main kernel heap   | 44K 
+       |                    |
+ +4CC2 +- - - - - - - - - - + 
+       | Kernel (bss)       | 2.5K 
+ +426E +- - - - - - - - - - + BSS continues
+       | [bootopts buffer]  | 1.0K Heap block 2
+ +3E6E +- - - - - - - - - - + 
+       | Kernel bss         | 3.9K 
+ +2EC2 +- - - - - - - - - - + BSS start
+       | Kernel data        | 11K 
+1423:0 +--------------------+ Kernel DS start
+       | [INITPROC code]    | 10K Main memory arena 2
+119C:0 +- - - - - - - - - - + 
+       | Kernel fartext     | 6.9K 
+0FDE:0 +--------------------+ 
+       |                    |
+       |                    |
+       | Kernel text        | 60K 
+       |                    |
+       |                    |
+00B0:0 +--------------------+ 
+       | [setup-data]       | 0.5K Main memory arena 3
+0090:0 +--------------------+ 
+       | OPTSEG/FD_BOUNCE   | 1.0K 
+0050:0 +--------------------+ 
+       | IRQ vectors/BDA    | 1.2K 
+0000:0 +--------------------+ 
+
+Memory:  505KB total,  254KB used,  251KB free
+
+tlvc15#
+```
+
+Notice from the picture above that main memory in this case has 3 arenas. It may have less, again depending on system configuration. From the picture in the previous paragraph you will notice that each application has two entries, one marked D, one marked C. These are the Code and Data segments that make up the application. Both are fixed, but the data segment may be changed before the application is run. How this works is discussed in the Application Structure section below.
+
+Also notice from the pictures (and from a `meminfo -m` command listing) that when more than one copy of a command is running, typically `/bin/getty` and `-/bin/sh`, there will be only one C-segment. This is because they share the same code segment, while each instance obviously needs its own data segment.
+
+It is unavoidable that main memory gets fragmented over time. You may see 200+K available memory, but the `vi` command or `ktcp` will not run because they need contagious memory, and a lot of it. Use the `chmem` command to see the memory requirements for a given command, like `chmem /bin/vi`. There is no other cure when this happens than to terminate running applications and try again. Or - if you want to spend the time, you can use `meminfo` and find exactly which applications need to be killed to get what you want.
+
+### Application structure
+Just like the kernel, applications have an internal memory structure - the size of which determines its resource requirements when run. There are the usual two main pieces - code (aka 'text') and data, which as discussed above make up the two 'visible' segments in memory. The data segment in turn, has 4 parts: Data (initialised data), BSS (uninitialized data), heap and stack. There is even a third piece, again just like the kernel, a 'fartext' segment which allows an application to have more than 64k of code (this is the so-called medium memory model, which may be enabled via `menuconfig` ([Configure and Build TLVC](https://github.com/Mellvik/TLVC/wiki/Configure-and-Build-TLVC) ). There are currently no application in TLVC that uses or needs fartext.
+
+The `chmem` command shows these details like this:
+```
+tlvc15# chmem /bin/vi
+ TEXT  FTEXT   DATA    BSS   HEAP  STACK  TOTDATA  TOTAL
+59936      0   6512  26176      0      0    40880 100816 /bin/vi
+tlvc15# chmem /bin/ktcp
+ TEXT  FTEXT   DATA    BSS   HEAP  STACK  TOTDATA  TOTAL
+18464      0   2160  19648  33772   3072    58652  77116 /bin/ktcp
+tlvc15#
+```
+
+You will notice that `/bin/vi` seems to have zero heap and stack. That's obviously not the case, the zeros mean ´default', which is set to 4k bytes each. Too much for many, too little for some, and fixing this is the main purpose of the `chmem` command, as the name also indicates. `chmem -s 8192 /bin/vi` will change vi's stack size to 8k. `chmemn -h` will make similar adjustment to the heap. This is useful for experimentation and testing. When the optimal size is found, change the settings in the appropriate `Makefile` on the development host.
+
+If you run the command `chmem /bin/*` you will see that many commands have lower values than the default. This applies in particular to programs that are run often or always running (deamons, like `telnetd` and `ftpd`). This is an easy way to save memory and -optimally - all applications should be adjusted for that particular purpose. On the other hand, if a program is relatively small and not run very often, it's not worth the effort.
+
+While the STACK allocation is obvious, what is the HEAP? It's the application's scratchpad memory, again just like the kernel. If the application uses `malloc()` and `free()` to get and release memory while running, this is the space it gets it from. Not optimal from a systems perspective - it would have been much better to have a common system pool to allocate from. But with the x86 segmented architecture, that's not an option (with a reasonable price).
 
 
 # TLVC Caches, buffers and buffer structures.
