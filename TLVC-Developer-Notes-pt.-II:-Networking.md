@@ -57,7 +57,7 @@ The `model_name` and `dev_name` are more consistently used by the networks drive
 
 NIC buffering is experimental in TLVC, and currently implemented only in the `ne2k` NIC driver. Given its experimental nature there are several configuration options in order to evaluate what works and what does not. There is of course a dynamic in this in that what works depends on other components of the system. The more asynchronous the IO system in general becomes, the more useful NIC-buffering becomes as it can take advantage of overlapping IO.
 
-As of July 2024, there is little if any benefit in allocating transmit buffers for NICs. Extensive testing confirms that given the typical speed/performance of the systems involved and the nature of today's networks, a transmitted packet will exit the NIC (and generate a transmit complete interrupt) almost before the write-packet routine has returned to its caller. This means (among other things) that allocation 4 on-NIC tx-buffers, as we do in the `ee16`-driver with 32k RAM, is a waste.
+As of July 2024, there is little if any benefit in allocating transmit buffers for NICs. Extensive testing confirms that given the typical speed/performance of the systems involved and the nature of today's networks, a transmitted packet will exit the NIC (and generate a transmit complete interrupt) almost before the write-packet routine has returned to its caller. This means (among other things) that allocating 4 on-NIC tx-buffers, as we do in the `ee16`-driver with 32k RAM, is really a waste.
 
 The current buffer implementation offers 3 buffer strategies:
 * No buffers: The driver is moving data directly to/from the requester
@@ -71,11 +71,11 @@ is slightly different from static allocation in that memory is
 allocated only if the network is running. Memory consumption will be 
 slightly higher because of the headers in the heap allocation.
 
-When HEAP allocation is used, the # of buffers may be set in /bootopts via
-the 'netbufs=' directive. 'netbufs=2,1' means 2 receive buffers, 1 transmit
-buffer. The kernel will not do sanity checking on the netbufs= numbers,
+When HEAP allocation is used, the # of buffers may be set in `/bootopts` via
+the `netbufs=` directive. `netbufs=2,1` means 2 receive buffers, 1 transmit
+buffer. The kernel will not do sanity checking on the `netbufs=` numbers,
 so it's entirely possible to make the system unbootable by requesting too many
-buffers. 2,1 or 2,2 are reasonable choices for regular usage. Again, zero is
+buffers. 2,0 or 2,1 are reasonable choices for regular usage, the default (set in `tlvc/arch/i86/drivers/net/netbuf.h`) is `2.0`. Again, zero is
 a valid selection and will turn off buffers entirely.
 When using heap allocation, a header strucure per buffer is also 
 allocated from the heap, 6 bytes per buffer.
