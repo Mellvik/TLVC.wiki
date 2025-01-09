@@ -1,6 +1,6 @@
 _[By Helge Skrivervik/@mellvik 2023]_
 
-## The Direct Floppy Driver
+# The Direct Floppy Driver
  
 The direct floppy driver in TLVC was originally written by Linux Torvalds in the early 90s. If that sounds like a good thing, it's not. The only good thing about it is that it's old - like the machines TLVC is targeted to. 
 
@@ -17,5 +17,13 @@ So most functions in the driver kick off an action and exit, leaving the next st
 In other cases, like turning the spindle motor on or off, the driver initiates the action, sets a timer for the expected number of milliseconds and exits. Then the timer expires and the OS calls the callback handler to continue. In the meanwhile the OS has had complete control to do all kinds of other stuff.
 
 ## Floppy Performance - the gory details
+
+TBD
+
+## The `fdtest` tool
+
+TBD
+
+# The MFM (xd) Driver
 
 TBD
