@@ -94,7 +94,7 @@ Surprised? Me too - at first. You just cannot do that. But they did. And all by 
 
 The control register? It actually takes a bit of calculation to find it. It used to be (V1) at base+14, but what is base+14 like when A0 and A3 are switched? Pull out pencil and paper and you get it: base+7! In binary, 14 is 1110, switch bits 0 & 3: 0111, ie. 7.
 
-Ok, not so bad, now that we understand it. But there is more. It turns out, and I don't know why, that the adjacent register trick doesn't always work. In my case, on one controller, it worked well for read, but not for write. The hi byte when writing ended up at eh wrong place, 2 bytes later than it should - so two OUTB instructions were needed anyway. Here's what it looked like, the first line is the original, the second is what was written on the disk:
+Ok, not so bad, now that we understand it. But there is more. It turns out, and I don't know why, that the adjacent register trick doesn't always work. In my case, on one controller, it worked well for read, but not for write. The high byte, when writing, ends up in the wrong place, 2 bytes later than it should. Not finding a way to fix this, two OUTB instructions were needed anyway. Here's what it looked like, the first line is the original, the second is what was written to disk:
 ```
 0000: fa b8 60 00 8e c0 8e d0  31 e4 31 ff 57 8e df be
 0000: fa 00 60 b8 8e 00 8e c0  31 d0 31 e4 57 ff df 8e
