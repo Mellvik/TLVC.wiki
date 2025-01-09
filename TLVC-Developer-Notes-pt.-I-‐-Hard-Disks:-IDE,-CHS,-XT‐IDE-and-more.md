@@ -1,7 +1,5 @@
 _[By Helge Skrivervik/@mellvik - 2023, 2024, 2025]_
 
-A collection of experiences, document references, system/hardware peculiarities and more gathered while developing TLVC.
-
 ## Notes about IDE/ATA and CHS
 When IDE - Integrated Drive Electronics - appeared about the same time as the PC/AT (1986), it was a great blessing. An incredible step forward, a great simplification of something that had been very complicated, costly and incompatible. From a technical perspective the evolution is obvious: Moving the interface to the drive itself and creating a simple protocol for the host to interact with the drive was a logical step and a simplification for both drive manufacturers and their customers - the system (PC) builders. An innovation that literally changed the (technical) world and accelerated the proliferation of PCs into every corner of our everyday life.
 
