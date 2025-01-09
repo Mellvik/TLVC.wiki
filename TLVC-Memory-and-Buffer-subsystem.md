@@ -1,5 +1,6 @@
-# TLVC Memory Structure - a detailed look
 _By Helge Skrivervik/@mellvik, January 2025_
+
+# Memory Structure - a detailed look
 
 This Wiki discusses how TLVC uses memory, how the IO buffer system works and the tools you have at hand to view and tune this precious system resource. Since you're reading this, you know a thing or two about PC memory already, so we'll skip the intro and dive right into it.
 
@@ -230,7 +231,7 @@ If you run the command `chmem /bin/*` you will see that many commands have lower
 While the STACK allocation is obvious, what is the HEAP? It's the application's scratchpad memory, again just like the kernel. If the application uses `malloc()` and `free()` to get and release memory while running, this is the space it gets it from. Not optimal from a systems perspective - it would have been much better to have a common system pool to allocate from. But with the x86 segmented architecture, that's not an option (with a reasonable price).
 
 
-# TLVC Caches, buffers and buffer structures.
+# Caches, buffers and buffer structures.
 
 The IO buffer system is an important component in any operating system, TLVC included. Without it, performance will never be acceptable. The more 'traditional' storage components (floppy drives, old hard disks) are involved, the more important caches and buffers become. The buffer system in TLVC and its sibling ELKS has received a lot of attention in recent years and has become very flexible and quite smart. Flexible in the sense that there are many configuration options allowing the user/developer to tweak the system for optimal performance, and smart in the sense that the use of resources is optimized - a well thought out balance between resource consumption and speed.
 
@@ -273,3 +274,6 @@ When external (L2) buffers are used, the headers remain in the kernel data segme
 If XMS buffers are configured, the headers get their own segment, freeing up even more of the precious kernel data space. Again, viewing the details via the `meminfo` utility is very useful to understand the details. Be aware though - and this may be confusing: When the system is configured to use XMS buffers and these buffers are turned off using `xmsbufs=0` in `/bootopts`, the system will allocate external L2 buffers instead using the default buffer count or the count specified in `bootopts` (`bufs=`). But, since XMS support is compiled in, the buffer headers will be placed in external memory as if XMS was still used. This is different from the case with L2 buffers described above.
 
 However confusing, this may also be useful. If you for some reason want the buffer headers out of the kernel data segment and don't have (or use) XMS, you can configure xms and not use it. Beware though, that some 286 and early 386 systems may not respond well to the kernel's attempt to initialize xms, and hang during boot.
+
+# The Floppy Cache
+... is discussed in detail in the Wiki document [TLVC Developer Notes pt. IV](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-IV:-Floppy-and-MFM-disk-support).
