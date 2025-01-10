@@ -96,12 +96,15 @@ The available `bootopts` settings are described in detail below (check out the e
 
 ### System environment variables
 **`net=`** See networking above
+
 **`LOCALIP=`** Set the system's IP address. DHCP is not implemented.
+
 **`GATEWAY=`** Set the system's default router address.
+
 **`HOSTNAME=`** Set the system's hostname. Should match `/etc/hosts`.
 
-### init parameters
-These are command line parameters to the `/bin/init` program, the first program started by the kernel when the startup process has completed.
+### `/bin/init` parameters
+These are command line parameters to the `/bin/init` program, normally the first program started by the kernel when the startup process has completed (unless overridden by the `init=` parameter, see below).
 
 **`n`** - Don't run the `/etc/rc.sys` script, which means no automatic network startup and not auto-mounting of extra file systems (in addition to root).
 
