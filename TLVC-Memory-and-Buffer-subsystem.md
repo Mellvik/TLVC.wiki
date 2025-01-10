@@ -276,4 +276,4 @@ If XMS buffers are configured, the headers get their own segment, freeing up eve
 However confusing, this may also be useful. If you for some reason want the buffer headers out of the kernel data segment and don't have (or use) XMS, you can configure xms and not use it. Beware though, that some 286 and early 386 systems may not respond well to the kernel's attempt to initialize xms, and hang during boot.
 
 # The Floppy Cache
-... is discussed in detail in the Wiki document [TLVC Developer Notes pt. IV](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-IV:-Floppy-and-MFM-disk-support).
+... is discussed in detail in the Wiki document [TLVC Developer Notes pt. III](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-III:-Floppy-and-MFM-disk-support).
