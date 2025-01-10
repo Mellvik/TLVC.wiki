@@ -37,12 +37,34 @@ The list goes on - but the point has been made.
 ## Dream System II: XT
 The 2nd Dream System is an XT architecture - and a (relatively) fast one. Technically it's a true XT clone although faster (8MHz and with a V20 rather than the original 8088 processor. With its 8bit ISA edge connector it fits into a passive backplane just like the AT+ Dream System above. Some CGA or VGA interface, a floppy interface and a disk and we have a great XT environment for testing and development.
 
-Like its sibling above, even this system has a history. Here it is: After repairing, playing with and writing drivers for the IBM 5155 X portable and the Compaq Portable Plus, I decided it was time for simplification. These monsters are charming and deliver impressive performance with their limited resources but they're still monsters. IOW - time for Dream System II. The XT Dream if you like.
+Like its sibling above, even this system has a history. Here it is: After repairing, playing with and writing drivers for the IBM 5155 XT portable and the Compaq Portable Plus, I decided it was time for simplification. These monsters are charming and deliver impressive performance with their limited resources but they're still monsters. IOW - time for Dream System II.
 
-Elijah Miller has been designing and making XT class boards for some time and I've been following his work on and off. Armed with intent to create the XT Dream, I headed back to his site hoping to find what I needed. I didn't - and everything he had was out of stock - for good. I contacted him about availability - and luck would have it that he was designing a new XT board, more complete than the previous series - exactly what I needed. The new design was fresh from the board manufacturer and Elijah soldered up a working board for me, while I ordered the other required components: The ISA backplane, a VGA card, a floppy/serial card, and a disk controller, the latter not quite XT style but more conveniently a AT/IDE controller with XT support via BIOS.
+Elijah Miller has been designing and making XT class boards for some time and I've been following his work on and off. Armed with intent to create the XT Dream System, I headed back to his site hoping to find what I needed. I didn't - and everything he had was out of stock - for good. I contacted him about availability - and luck would have it that he was designing a new XT board, more complete than the previous series - exactly what I needed. The new design was fresh from the board manufacturer and Elijah soldered up a working board for me, while I ordered the other required components: The ISA backplane, a VGA card, a floppy/serial card, and a disk controller, the latter not quite XT style but more conveniently a AT/IDE controller with XT support via BIOS.
 
 ![IMG_9898](https://github.com/Mellvik/TLVC/assets/3629880/c2c929be-7313-4d7e-bfa3-10f2c0c4833a)
 
-Some of the system components are still missing as I write this, but the intention is to create an XT system next to the Dream System, possibly with a KVM switch and certainly with CF disk and floppies - 360k and 720k 3.5in. A platform which can accommodate any hardware from that period and allow drivers to be created and tested. 
+Eventually all the pieces were in place and the system ready for testing. After a while, I had to give up on the IDE card above. Even though the card came unused, I was not able to make it work on the XT system, or even to recognize my CF-card based disk drives. So I caved in and ordered a XT-IDE card instead, which in turn initiated a rewrite of the `directhd` (IDE) driver in TLVC to deliver full XT-IDE support (more about that in the [TLVC Developer Notes pt. I](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-I-%E2%80%90-Hard-Disks:-IDE,-CHS,-XT%E2%80%90IDE-and-more) Wiki.
 
-More to come.
+![IMG_0172](https://github.com/user-attachments/assets/5bdecb34-73b9-4a1f-8ed2-160e2d7d3aef)
+
+Eventually, the system was complete - with a KVM switch to share display and keyboard between the two systems, a modern day `ne1k` compatible NIC, a CF disk and floppies - 360k and 720k 3.5in. But - as became apparent when I started to use the system - there was still a piece missing: A real time clock. Entering the date and time on every reboot was just too time consuming (and admittedly, forgotten most of the time). And not having correct date and time on files modified locally was unacceptable. So I found this on the net - and ordered it [via Tindie](https://www.tindie.com/products/spark2k06/rtc-isa-8-bits-very-low-profile-2/):
+
+![IMG_0177](https://github.com/user-attachments/assets/6d5329c1-b587-447d-b9c7-e77d58e473a9)
+
+Simply an AT-compatible real time clock for XT system. A minor change to the TLVC kernel routine to look for and recognize the clock even on XT-class systems, and we were all set. Actually there was one more thing: The `clock` utility was set up to fail if it couldn't read the time off of the clock, assuming that it would always have been initialized by some other system (i.e. DOS). Not so in this case, so `clock` was updated to do first time initialization (see [this PR](https://github.com/Mellvik/TLVC/pull/92) ). 
+
+The clock module also has AT-compatible CMOS storage. This has not been put into operation (yet).
+
+A final note on hardware: I did manage to get my hands on a true XT-generation Qume 360k 5.25in floppy drive for the Dream System II. The exact same drive as IBM used on the 5155, and an unused one, like the controller mentioned above. However, the floppy controller was AT-generation, so the hardware interfaces do not match. Not a big deal but some hardware mods are required, as per this schematic (the old style to the right:
+
+![DOSV floppy drive](https://github.com/user-attachments/assets/302cd92b-4c92-4d86-9553-de21f0c6f757)
+
+A little bit of cutting and soldering on the Qume is all it takes, note that the Drive Select 1 jumper is in place:
+
+![IMG_0107](https://github.com/user-attachments/assets/c7c7f705-426e-4fcc-ab19-f05bdea8f2f0)
+
+Also note that this mod is not sufficient to use the drive as unit 0! Check the schematic above and add the missing mod to include that functionality (you'll figure it out).
+
+So the Qume becomes floppy drive 1 (B). Drive 0 (A) is a modern day 3.5in drive which matches the controller's interface and doesn't need any mods. It runs as a 720k drive which makes much more convenient for practical (TLVC) use. 360k is really cramped for a root filesystem. This - using a 720k drive with an XT system - in turn requires more software mods: There is no CMOS config to tell the OS that this is not a 360k drive and probing to find out may or may not work. This is what the `xtflpy=` parameter in `bootopts` is for, in this case the setting would be `xtflpy=3,1`. Check the `bootopts` details in the [Boot, Startup and Runtime Configuration](https://github.com/Mellvik/TLVC/wiki/Boot,-Startup-and-Runtime-Configuration) Wiki.
+
+Finally - the Dream System II has become a platform which can accommodate any hardware from that period and allow drivers to be created and tested. Surprisingly fast - and flexible.
