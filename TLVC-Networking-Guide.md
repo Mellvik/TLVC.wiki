@@ -6,6 +6,8 @@ At the application level, TLVC supports the `telnet`-protocol (inbound and outbo
 
 In addition to this document, there are many details to be found in the `man`-pages, like `man ktcp` or `man ne` - the latter for info about the NE1k/NE2k Ethernet drivers. 
 
+For low level & developer info, please refer to the [TLVC Developer Notes pt. II](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-II:-Networking) for more information.
+
 # TLVC Networking Support
 TLVC supports several different ISA-based Ethernet interfaces and a solid TCP/IP implementation via the `ktcp` user space process. The quality and diversity of this support is improving constantly. Until (approximately) 2020 the `urlget` program was the key to move files into TLVC. Today, the `ftp` user application and the `ftpd` server deamon - which implement most basic `ftp` commands, represent the most convenient file transfer mechanism, enabling interactive file transfers and the use of visual file managers like FileZilla with TLVC.
 
@@ -40,10 +42,10 @@ Starting daemons 'telnetd' 'ftpd -d'
 #
 ```
 
-`net start` and the corresponding `net stop` commands are automatically run at startup if `net=xxx` is included in the TLVC config-file `/bootopts`, ´xxx´ being one of the supported interface types, currently `ne0` (ne2k/ne1k), `wd0` (wd8003/wd8013), `3c0` (3Com 3C509), `ee0` (Intel EtherExpress 16) and `le0` (AMD Lance) - the latter in the works and not completed at the time of this writing. The same configfile includes other options that define the network configuration. For more information, check out the chapter on Boot options in the main wiki. Here is a sample working `/bootopts` file:
+`net start` and the corresponding `net stop` commands are automatically run at startup if `net=xxx` is included in the TLVC config-file `/bootopts`, ´xxx´ being one of the supported interface types, currently `ne0` (ne2k/ne1k), `wd0` (wd8003/wd8013), `3c0` (3Com 3C509), `ee0` (Intel EtherExpress 16) and `le0` (AMD Lance) - the latter in the works and not completed at the time of this writing. The same configfile includes other options that define the network configuration. For more information, check out the chapter on Boot options in the main wiki. Here is a partial `/bootopts` file, please refer to the [TLVC Boot, startup and Runtime Configuration](https://github.com/Mellvik/TLVC/wiki/Boot,-Startup-and-Runtime-Configuration) Wiki for a detailed run-through of `bootopts` and its options:
 ```
-## boot options max size 511 bytes                                              
-console=ttyS0,38400 debug net=ne0 3 # serial console, multiuser, networking     
+## boot options                                               
+console=ttyS0,38400 debug=0 net=ne0 3 # serial console, multiuser, networking     
 #TZ=MDT7                # timezone                                              
 #QEMU=1                 # ftpd on QEMU                                          
 HOSTNAME=tlvc1          # set network IP from /etc/hosts                        
@@ -53,12 +55,7 @@ ne0=9,0x380,,0x80
 #wd0=11,0x320,0xCC00,0x80
 #3c0=15,0x300,,0x80
 netbufs=2,1
-chs0=980,4,17
-#comirq=,,7,10
-#init=/bin/init 3 n     # multiuser serial no /etc/rc.d/rc.sys                  
-#init=/bin/sh           # singleuser shell                                      
-#console=ttyS0,19200    # serial console                                        
-#root=hda1 ro           # root hd partition 1, read-only    
+...
 ```
 Which daemons to start automatically is configured in the `/etc/net.cfg` file. The examples in the file are reasonably self-explanatory. Note that the `httpd` daemon has to be enabled manually.
 
@@ -74,15 +71,14 @@ Here's a list of important network configuration considerations and non-obvious 
 - Only one NIC may be active at any time. You can switch between them at run-time using the `net stop` and `net start` commands. E.g. to switch from the currently active interface (say, `ne0`) to the `wd`-interface, use the command `net stop; net start wd0`. And then, if you'd like to switch back, `net stop; net start ne0`. `ktcp` supports so called gratuitous ARP which makes such switching practical. 
 - If the `net=` option is found in the `bootopts` file - like `net=ne0`- the system will run the `net ne0` command at startup time and configure the network according to the settings in the `/etc/net.cfg` file. Otherwise the net must be started manually.
 - Some times, in particular when looking for boot problems, it is convenient to just turn off a NIC without going through the hassle of building a new kernel. The IO address part of the configuration line in `bootopts` may be set to zero to achieve this, as in `ne0=9,0x0,,0x80`. When booting, the kernel will report the interface as 'disabled'.
-- Use the `QEMU=1` directive if running on QEMU and intending to use `ftp`.
 - The `netbufs=` directive instructs the kernel to allocate the specified number of receive and transmit buffers (respectively) for the NIC. See the next paragraph for details about this.
 - The IRQ line for NICs is not allocated at boot time but rather when the network is started. This allows all network interfaces to share the same IRQ. This means that the kernel's boot message about a NIC found (as in `eth: ne0 at 0x320, irq 2, (ne1k) MAC 00:1f:11:02:60:2d, flags 0x80, bufs 2r/0t`), doesn't mean the NIC will work, but that a NIC of this type was found at the given address (the proof of the pudding being the reported MAC address). The IRQ has not been assigned at this time, and thus not tested.
 - Be aware that the 3Com `el0` NIC may not give up its IRQ line when shut down. There isn't much to do about this. These interfaces were not made to do this at all, it's not part of any specification. The fact that it works on some of them is a strike of luck, not by design.
 
-### The 'netbuf=' directive
+### The 'netbufs=' directive
 The Ethernet NIC drivers were created to not use buffers, but rather transfer data directory from user/process space to/from the buffers on the NIC cards. This works well, but limits performance in many situations. Thus the ability to use buffers was added. At the time of writing, the `ne2k` driver is the only one supporting this, but the other interfaces will be added to the club in 2024.
 
-The addition of 'dynamic' network buffering opened up a number of options which were too tempting to not take advantage of. These are sweet in the `netbuf.h` file in the arch/i86/drivers/net` directory. The following excerpt from that file explains the basics:
+The addition of 'dynamic' network buffering opened up a number of options which were too tempting to not take advantage of. These are set in the `netbuf.h` file in the arch/i86/drivers/net` directory. The following excerpt from that file explains the basics:
 ```
 
 /* Buffer configuration for TLVC Ethernet NICs
@@ -116,7 +112,9 @@ The default setting is to use heap allocation, which is the most flexible since 
 
 How many buffers should be allocated? On TLVC, RAM is a scarce resource - as is performance. `netbufs=` is a very convenient tool to balance the two - and not the least, to experiment. Remember though that the `bootopts` file and thus the `netbufs=` setting is read at boot time only. Changes need a reboot.
 
-In general, a 2,1 setting (2 receive buffers, 1 transmit buffer - each buffer can contain a complete Ethernet packet, 1536 bytes) is good. Experiment with 0,0 to see if buffering is contributing at all, your mileage will vary wildly depending on the speed of the machine. The slower the machine, the more valuable the receive buffers, and the less valuable the transmit buffers. On a PC/XT, 3,0 is good. On a 386 @25MHz or higher, 2,1 or 2,2 is good (at the time of writing , the jury is still out on the value of more than one transmit buffer given the internal architecture of the kernel).
+In general, a 2,0 setting (2 receive buffers, no transmit buffers - each buffer can contain a complete Ethernet packet, 1536 bytes) is good. Experiment with 0,0 to see if buffering is contributing at all, your mileage will vary wildly depending on the speed of the machine. Because of the way `ktcp` and the ne2k NIC currently work, extra transmit buffers are rarely useful. 
+
+In practice - the slower the machine, the more valuable the receive buffers, and the less valuable the transmit buffers. On a PC/XT, 3,0 is good. On a 386 @25MHz or higher, 2,1 or 2,2 is good (at the time of writing , the jury is still out on the value of more than one transmit buffer given the internal architecture of the kernel and the `ktcp` program).
 
 More considerations about speed, buffers and balance in the section about `ktcp` below.
 
@@ -129,6 +127,7 @@ TBD - For now take a look at the man-pages for the available drivers, `wd`, `ne`
 
 ### Debugging Tips & Tricks
 TBD
+
 ## Planned enhancements 
 - Add net buffer support to all drivers
 - Add UDP support
