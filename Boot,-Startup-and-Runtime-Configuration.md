@@ -92,7 +92,11 @@ The available `bootopts` settings are described in detail below (check out the e
 
 **`netbufs=0,0`** Currently applies to the `ne0` interface only and specifies the number of receive and transmit buffers (respectively) to allocate. The feature is considered experimental and does not currently have significant performance effect unless the system is very heavily loaded. Reasonable settings are 2,0 or 2,2. 2,0 is the default, set in tlvc/arch/i86/driver/net/netbuf.h`. Refer to the [TLVC Developer Notes pt. II: Networking](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-II:-Networking) section for details.
 
-**`ne0=`, `wd0=`, `ee0=` , `3c0=` , `le0= `** These are settings for each individual network interface type. Remember that the system supports only one active network interface at any time. You may, however, install many physical NICs in the system as long as they con't 'collide' in terms of port addresses. With several NICs installed (and initialized correctly during startup, check the boot messages on the console), you can switch between them on a running system using the `net stop` and `net start` command. The parameters for all NICs are IRQ (decimal), base IO port (hex), shared memory address (hex), flags (hex), like `wd0=11,0x320,0xCC00,0x80`. Some interfaces does not have shared memory and that field is ignored. Again refer to the TLVC Developer Notes Wiki for details.
+**`ne0=`, `wd0=`, `ee0=` , `3c0=` , `le0= `** These are settings for each individual network interface type. Remember that the system supports only one active network interface at any time. You may, however, install many physical NICs in the system as long as they con't 'collide' in terms of port addresses. 
+
+With several NICs installed (and initialized correctly during startup, check the boot messages on the console), you can switch between them on a running system using the `net stop` and `net start` command. The parameters for all NICs are IRQ (decimal), base IO port (hex), shared memory address (hex), flags (hex), like `wd0=11,0x320,0xCC00,0x80`. 
+
+Some interfaces does not have shared memory and that field is ignored. Again refer to the TLVC Developer Notes Wiki for details. A physically installed interface may be disabled by setting the port address to 0.
 
 ### System environment variables
 **`net=`** See networking above
