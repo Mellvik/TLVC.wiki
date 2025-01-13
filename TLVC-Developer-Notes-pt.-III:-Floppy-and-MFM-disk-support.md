@@ -16,7 +16,7 @@ So most functions in the driver kick off an action and exit, leaving the next st
 
 In other cases, like turning the spindle motor on or off, the driver initiates the action, sets a timer for the expected number of milliseconds and exits. Then the timer expires and the OS calls the callback handler to continue. In the meanwhile the OS has had complete control to do all kinds of other stuff.
 
-## Floppy types
+## Floppy types and autoprobe
 If the system class is AT+ and has a CMOS holding the type of floppy drive(s) installed, that's what the driver is using. The CMOS drive type codes are defined like this:
 ```
 #define CMOS_360k   1
