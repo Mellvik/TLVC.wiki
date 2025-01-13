@@ -20,6 +20,177 @@ At this point, getting anything at all on the screen is a major milestone. The b
 
 [TBD]
 
+# Understanding Boot Messages
+## A Word About Boot Messages
+Boot messages are short messages from various components and stages during the boot and startup process. All operating systems emit messages during startup - some verbose, others rather terse. While not useful to the average user, the messages deliver important information to system administrators and developers. Some times showing error messages, most of the time just status information - of the type 'this device was found at this address'.
+
+A historical example follows - boot messages from a DEC PDP11/70 system loading Berkely Unix BSD 2.11. While this particular example is run on a simulator, the messages look exactly like they did on a real system in the 80s. Notice in particular the error condition reported numerous times - about file system full, which messes up the flow of messages - actually a good thing since it attracts attention.
+
+Most systems keep these messages in a log file so they may be examined later. Extremely useful when tracking down elusive problems that may have developed over time. TLVC does not have that 'luxury' simply because it would be too expensive in terms of resources. Plus such logging require administration, something more or less automatic to manage (delete, compress, archive, ...) the log files. We're not there yet.
+
+In this context our focus is boot messages, but keep in mind that system messages to the console continue while the system is running: Notices about unusual conditions, errors, notable events - or simply printing the time and date at regular intervals in order to keep track of when various events happened. The degree of verbosity may be configurable - a useful aid when diagnosing problems.
+
+```
+Boot from ra(0,0,0) at 0172150                                                
+:                                                                               
+: ra(0,0,0)unix                                                                 
+Boot: bootdev=02400 bootcsr=0172150                                             
+                                                                                
+2.11 BSD UNIX #11: Sep 9 16:28:47 PDT 2019                                      
+    root@Mon:/usr/src/sys/PIDP11                                                
+                                                                                
+ra0: Ver 3 mod 3                                                                
+ra0: RA82  size=1954000                                                         
+attaching de0 csr 174510                                                        
+attaching lo0                                                                   
+                                                                                
+phys mem  = 3932160                                                             
+avail mem = 3553280                                                             
+user mem  = 307200                                                              
+                                                                                
+January 11 12:33:33 init: configure system                                      
+                                                                                
+dz 0 csr 160100 vector 310 attached                                             
+ra 0 csr 172150 vector 154 vectorset attached                                   
+rx 0 csr 177170 vector 264 attached                                             
+tms 0 csr 174500 vector 260 vectorset attached                                  
+cn 1 csr 176500 vector 300 skipped:  No CSR.                                    
+erase, kill ^U, intr ^C                                                         
+# ^D
+Fast boot ... skipping disk checks                                            
+checking quotas: done.                                                          
+Assuming NETWORKING system ...                                                  
+add host pdp11.home.lan: gateway 127.0.0.1                                      
+add net default: gateway 192.168.10.1                                           
+starting system logger                                                          
+/usr: file system full                                                          
+checking for core dump...                                                       
+preserving editor files                                                         
+clearing /tmp                                                                   
+standard daemons: update cron accounting.                                       
+starting network daemons:Jan 11 12:34:13 pdp11 syslogd: /usr/adm/messages: No space left on device                                                              
+Jan 11 12:34:13 pdp11 vmunix: ra0: Ver 3 mod 3                                  
+Jan 11 12:34:13 pdp11 vmunix: ra0: RA82  size=1954000                           
+ inetd rwhod printer.                                                           
+starting local daemons:Jan 11 12:34:18 pdp11 syslogd: /usr/adm/cron: No space left on device                                                                    
+Jan 11 12:34:18 pdp11 January 11 12:34:18 lpd[97]: unable to get hostname for remote machine rpi                                                                
+ sendmail ntpd.                                                                 
+Sat Jan 11 12:40:09 MET 2025                                                    
+/usr: file system full                                                          
+Jan 11 12:40:13 pdp11 January 11 12:40:13 init: kernel security level changed from 0 to 1                                                                       
+                                                                                
+                                                                                
+2.11 BSD UNIX (pdp11) (console)                                                 
+                                                                                
+login:
+```
+
+TLVC fits nicely into this 'tradition', being slightly on the verbose side which makes sense for a system under development - and just as unintelligible for the average user (line numbers added for later reference):
+
+```
+SeaBIOS (version rel-1.16.1-0-g3208b098f51a-prebuilt.qemu.org
+Booting from Floppy...
+TLVC......Linux OK........................................................................
+....................................
+TLVC Setup .........Ft00B0 f0FDE d1423
+1:  Direct console, polling kbd 80x25 emulating ANSI (3 virtual consoles)
+2:  ttyS0 at 0x3f8, irq 4 is a 16550A
+    ttyS1 at 0x2f8, irq 3 is a 16550A
+    ttyS2 at 0x3e8, irq 7 is a 16550A
+    ttyS3 at 0x2e8, irq 10 is a 16550A
+3:  40 ext buffers (base @ 0x95c0), 6K L1-cache, 20 req hdrs
+4:  eth: ne0 at 0x300, irq 12, (ne2k) MAC 52:54:00:12:34:56 (QEMU), flags 0x80, bufs 2r/0t
+    eth: wd0 at 0x280, irq 2, ram 0xcc00 not found
+    eth: ee0 at 0x360, irq 11, (ee16) not found
+5:  athd0: AT/IDE controller at 0x1f0
+    athd0d0: IDE CHS: 63/16/63, Multisector I/O, max 16 sects
+    athd0d1: IDE CHS: 614/4/17, Multisector I/O, max 16 sects
+6:  athd1: Controller not found at 0x170 (376)
+7:  athd: found 2 hard drives
+8:  df: Direct floppy driver, FDC 8272A @ irq 6, DMA 2
+9:  df0: 1.44M (type 4) [CMOS]
+10: Partitions: dhda:(0,63504) no mbr (flat drive assumed)
+ dhdb:(0,41752)  dhdb1:(17,41667) 
+11: PC/AT class, cpu 7, syscaps 0xff, 639K base ram, 18 tasks, 64 files, 96 inodes
+12: TLVC 0.6.0 (62352 text, 17488 ftext, 12128 data, 7680 bss, 45726 heap)
+13: Kernel text 0xb0, ftext 0xfe9, init 0x11a7, data 0x142e, top 0x9fc0, 494K free
+14: MINIX: inodes 256 imap 1 zmap 1, first data 12
+15: VFS: Mounted root 0x0200 (minix filesystem).
+16: Running /etc/rc.sys script
+    Starting networking on ne0
+    ktcp -b -p ne0 10.0.2.1 255.255.255.0
+    ktcp: ip 10.0.2.1, gateway 255.255.255.0, netmask 255.255.255.0
+    ktcp: /dev/ne0 mac 52.54.00.12.34.56 mtu 1500
+    Starting daemons 'telnetd' 'ftpd -d' QEMU mode
+
+    Sun Jan 12 12:24:41 2025
+
+17: /bin/init: Can't open /dev/ttyS2 (errno 6)
+
+[tlvc15] TLVC 0.6.0
+
+login: 
+```
+
+Different but pretty much the same, reflecting the three phases of startup - hardware/first level boot, kernel startup, system startup. 
+
+Back in the day, the system console was a paper-terminal, a Teletype ASR33, DEC LA120, TI Silent33 or something  similar. Slow but with the advantage that neither boot messages nor anything else scrolled off the screen. A sysadmin would come to work in the morning and immediately head to the system consoles to check what had been going on overnight. 
+
+Fast forward to the PC, and anything other than the last 24 lines will be gone  - scrolling off the top before you can read them (unless you film them using your cell phone!). Which makes using a serial console almost mandatory during development - preferably one with a huge scroll buffer. Thus TLVC may be set up to use a serial console as the default (via `menuconfig`) or selected at boot time via `bootopts`. 
+
+When using serial console, the first few lines will always be missing, showing up on the physical console only, for the obvious reason that redirection of console output is done by the kernel which hasn't started yet.  Not a problem if the physical machine is close by. If it's not, you can always peek at the contents of what's on the physical PC screen using the command `hd b800:0#3840` which will output something like this:
+```
+tlvc15# hd b800:0#3840
+0b8000: 53 07 65 07 61 07 42 07  49 07 4f 07 53 07 20 07  S.e.a.B.I.O.S. .
+0b8010: 28 07 76 07 65 07 72 07  73 07 69 07 6f 07 6e 07  (.v.e.r.s.i.o.n.
+0b8020: 20 07 72 07 65 07 6c 07  2d 07 31 07 2e 07 31 07   .r.e.l.-.1...1.
+0b8030: 36 07 2e 07 31 07 2d 07  30 07 2d 07 67 07 33 07  6...1.-.0.-.g.3.
+0b8040: 32 07 30 07 38 07 62 07  30 07 39 07 38 07 66 07  2.0.8.b.0.9.8.f.
+0b8050: 35 07 31 07 61 07 2d 07  70 07 72 07 65 07 62 07  5.1.a.-.p.r.e.b.
+0b8060: 75 07 69 07 6c 07 74 07  2e 07 71 07 65 07 6d 07  u.i.l.t...q.e.m.
+0b8070: 75 07 2e 07 6f 07 72 07  67 07 29 07 20 07 20 07  u...o.r.g.). . .
+0b8080: 20 07 20 07 20 07 20 07  20 07 20 07 20 07 20 07   . . . . . . . .
+*
+0b80a0: 42 07 6f 07 6f 07 74 07  69 07 6e 07 67 07 20 07  B.o.o.t.i.n.g. .
+0b80b0: 66 07 72 07 6f 07 6d 07  20 07 46 07 6c 07 6f 07  f.r.o.m. .F.l.o.
+0b80c0: 70 07 70 07 79 07 2e 07  2e 07 2e 07 20 07 20 07  p.p.y....... . .
+0b80d0: 20 07 20 07 20 07 20 07  20 07 20 07 20 07 20 07   . . . . . . . .
+*
+0b8140: 54 07 4c 07 56 07 43 07  2e 07 2e 07 2e 07 2e 07  T.L.V.C.........
+0b8150: 2e 07 2e 07 4c 07 69 07  6e 07 75 07 78 07 20 07  ....L.i.n.u.x. .
+0b8160: 4f 07 4b 07 2e 07 2e 07  2e 07 2e 07 2e 07 2e 07  O.K.............
+…
+```
+<img width="725" alt="Skjermbilde 2025-01-12 kl  15 33 48" src="https://github.com/user-attachments/assets/25a175fa-fca1-402b-a318-29a330829599" />
+
+
+In the TLVC boot message listing above, which was captured from a serial console on QEMU, the initial pre-kernel messages were added manually from the physical screen (the lines without line numbers added). These early stage messages are discussed in the `boot` chapters above.
+
+## Kernel boot and system startup messages explained
+… using the line number from the listing above.
+
+1. **`Direct console, polling kbd 80x25 emulating ANSI (3 virtual consoles)`** - Info about the (physical) console and keyboard drivers used (chosen via `menuconfig`, in the 'character driver' section). 'Direct console' is the reliable choice, the other alternatives are for development and special purposes, and their use discouraged. ANSI emulation is the default for screen and cursor control, also chosen via `menuconfig`. The alternatives are 'VT52' and 'None'. ANSI is the default and most powerful, VT52 is more compact (a subset of ANSI). ANSI is also known as 'VT100'. Consequently 'ansi' is the correct TERM setting when running screen oriented programs like `vi` on the system. This is also the default. Note that if the system is set up to boot into a shell and not `/bin/init`, the normal initialization is not run and environment variables like TERM must be set manually (using `setenv TERM=ansi` for example).
+2. **`ttyS0 at 0x3f8, irq 4 is a 16550A emulating ANSI (3 virtual consoles)`** - one or more lines from the serial (tty) driver, informing about what it found when initializing itself. Typically one line, sometimes more. The port addresses are the defaults set in the `ports.h` file. The IRQs may be changed in `bootopts` via the `comirq=` directive, see the `bootopts` manual above. The type (like '16550A') is useful information only at a very technical level and indicates the capabilities (and generation) of the serial IO chip this line is attached to.
+3. **`40 ext buffers (base @ 0x95c0), 6K L1-cache, 20 req hdrs`** is system buffer configuration info, either system defaults or from settings in `bootopts`. This system is set up to use 40 external (L2) buffers, most likely via the `bufs=` directive in `bootopts`, refer to the [Memory and Buffer System]([TLVC Memory and Buffer subsystem](https://github.com/Mellvik/TLVC/wiki/TLVC-Memory-and-Buffer-subsystem)) Wiki for details. The 'base address' is where the external buffer block starts in memory, usually at the top if the main memory section - information useful to developers (you will find it in the display from `meminfo -M` also). '6K L1 cache' is again most likely a setting from `bootopts` (the `cache=` directive), while 'req hdrs' ('request headers') is a resource used by the asynchronous IO system, useful for developers for scaling purposes. If the system is set ups to use - and has the necessary hardware - XMS buffers, this line will look slightly different: `xms: using unreal mode, 120 xms buffers (base @ 0x100000), 8K L1-cache, 20 req hdrs` - In this case, the L2 buffers are located in XMS memory and the quantity set by the `xmsbufs=` directive in `bootopts`. More about XMS buffers in the Memory and Buffer System document referenced before.
+4. **`eth: ne0 at 0x300, irq 12, (ne2k) MAC 52:54:00:12:34:56 (QEMU), flags 0x80, bufs 2r/0t`**  - The system may have up to 4 Ethernet interfaces configured and possibly installed, even though only one may be active at any time (refer to the `bootopts` manual above for details). What's interesting here is which interface if any was actually found. As can be seen from the listing above, all Ethernet interfaces (commonly called 'NICs') configured into the kernel will be listed and marked 'not found' if they are not physically present or their hardware settings don't match the default configuration or the one in `bootopts`. Having drivers that will never be used in the kernel is a waste of resources. Use `menuconfig` to remove them.
+5. **`athd0: AT/IDE controller at 0x1f0`** - A standard AT class IDE disk controller was found at the default IO address. Zero, one or two drives may be attached to each controller. In many cases, the controller will not show up if no drives are attached to it. The attached drive(s) will be identified in the following line(s), like `athd0d0: IDE CHS: 63/16/63, Multisector I/O, max 16 sects` and `athd0d1: IDE CHS: 614/4/17, Multisector I/O, max 16 sects`. `athd` is the controller type, the following number is either 0 or 1, `d0` and `d1` are drive number, max 2 per controller, max 4 per system.  The 'Multisector' message tells the developer the size of the buffer on the disk drive, usually between 2 and 16 sectors. More about CHS values and IDE drives in the Developer Notes pt. I Wiki.
+6.  **`athd1: Controller not found at 0x170 (376)`** - The second standard IDE controller was probed and not found. This message is useful only to the developer and may not show up on your system.
+7. **`athd: found 2 hard drives`** - This message is really superfluous (for debugging), we know already how many drives were found. This message may not show up on your system.
+8. **`df: Direct floppy driver, FDC 8272A @ irq 6, DMA 2`** - All vintage PCs have a floppy controller at this address/IRQ/DMA. This message simply confirms that everything is OK and also tells which FDC (floppy disk controller) is installed on the system. 8272A is the same as NEC765C, the chip used on XT and early AT class systems. Newer systems have more capabilities, but most of these are unused by TLVC simply because what they add is not very relevant to the system. Keep in mind though that while the XT and AT have the same controller chip, the floppy drives/densities supported are different. Check out the Floppy Types and Autoprobe chapter in the Developer Notes Pt. III Wiki.
+9. **`df0: 1.44M (type 4) [CMOS]`** - This line lists the floppy drives found, their type/capacity and the source of configuration info (either CMOS or bootopts).  If the system is XT class the there is no configuration info in `bootopts`, 2 360k drives will be reported regardless of what is physically present. 
+10. **`Partitions: dhda:(0,63504) no mbr (flat drive assumed)
+ dhdb:(0,41752)  dhdb1:(17,41667)`** - Partition check on the hard drives found. 'No mbr' means there was no partition table and the drive is assumed to be unpartitioned, which means there is one file system occupying the entire drive. The numbers in parentheses are the per partition starting sector and size (also in sectors) per partition.
+11. **`PC/AT class, cpu 7, syscaps 0xff, 639K base ram, 18 tasks, 64 files, 96 inodes`** - Kernel initialization is done. This line shows important basics about the system: AT or XT class, cpu type (7 means 386 or higher), `syscaps` has flags indicating whether certain capabilities are present in the system, relevant only for pre-AT systems (keyboard type, disk technology, irq mapping, …). Useful to developers only. The total memory size may be of interest - does it match what is actually in the system? Refer to the Memory and Buffer system Wiki for details. The tasks, files and inodes numbers may be default or set in `bootopts`, worth keeping an eye on if you're tuning the system. Check the `bootopts` manual for details.
+12. **`TLVC 0.6.0 (62352 text, 17488 ftext, 12128 data, 7680 bss, 45726 heap)`** - The kernel is identifying itself - name, version and sizes. The latter may be important because memory is usually the most critical resource on these systems. The example shows a really big kernel where the text (code) size almost hits the ceiling (64k) even with a rather big chunk of code diverted to the fartext segment. Data size is moderate, but that's normal because most of the sizeable allocations are made from the kernel heap (use the `meminfo` command to see the details).
+13. **`Kernel text 0xb0, ftext 0xfe9, init 0x11a7, data 0x142e, top 0x9fc0, 494K free`** - More details about kernel memory, these are the starting segments for the various blocks whose sizes were reported in the previous line. 'Top' is actually the total memory size as reported on line 11, this time in hex. 'Free' is the size of main memory, a significant part of which will be occupied before startup has completed. Again us `meminfo` for details.
+14. **`MINIX: inodes 256 imap 1 zmap 1, first data 12`** - Kernel initialization is on its last leg, mounting the root file system, in most cases the boot drive (the active partition if a partitioned hard disk). The message is actually from the `mount()` system call which will always report such data when a file system is mounted.
+15. **`VFS: Mounted root 0x0200 (minix filesystem).`** - This is a diagnostic (for debugging) message that may not appear on your system. It simply confirms the mounting of the root file system, which may be Minix type or FAT type. More about supported filesystems in the Wiki document Developer Notes pt. IV.  At this point, kernel startup has completed and `/bin/init` or something else (depending on the `init=` setting in `bootopts`) is taking over to complete system startup.
+16. **`Running /etc/rc.sys script`** - At this point, `/bin/init` is running and executing the `/etc/rc.sys` shell script which starts various subsystems depending on system configuration. If the `net=` directive is present in the environmmountent, `rc.sys` will attempt to start the network via the `/bin/net` script and the settings in `/etc/net.cfg`. It will also run the `/etc/mount.cfg` script to check and mount filesystems in addition to root. The message lines following this line reflect what `rc.sys` is actually doing and whether various subsystems and commands succeed or fail.
+17. **`/bin/init: Can't open /dev/ttyS2 (errno 6)`** - the final step if the system is configured to run multiuser (the absence of the 'n' command in `bootopts`) has for `/bin/init` to run through `/etc/inittab` to start subsystems according to the desired run level (set in `bootopts`, usually '3'). This error message warns that `inittab` wants a `/bin/getty`(login) process to be started on the serial line `/dev/ttyS2`, but that line does not exist on this system ('errno 6' means 'No such device or address').
+
+After this, the `getty` process is started on the console and possibly serial lines available. The system is now running (presumably) normally and you're ready to log in. Use 'root' to login, there is no password.
+
+
 # Runtime Configuration: Understanding and using `bootopts`
 
 There are two main mechanisms available to configure a TLVC system. The first - and most basic - is `menuconfig`, the configuration system that uses the `make` command to build compile time parameters for the system. `menuconfig` not only configures system/kernel settings and which modules/drivers etc to include or exclude, it also defines the environment, the boot disks, which applications to include and more. Check out the [Configure and Build TLVC](https://github.com/Mellvik/TLVC/wiki/Configure-and-Build-TLVC) Wiki for more on `menuconfig`.
