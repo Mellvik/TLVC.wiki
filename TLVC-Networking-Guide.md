@@ -1,3 +1,10 @@
+# In Short
+TLVC supports TCP/IP via Ethernet and serial lines. A reasonably complete FTP server (`ftpd`), a simple HTTP server (`httpd`) and a telnet daemon (`telnetd`) are available to handle incoming connections. For outgoing connections there is the `telnet` and `ftp` commands, plus `ftpget`, `urlget` and `httpget` - actually the same program with three different names.
+
+The IP stack support ARP and responds to ICMP ECHO requests. There is no UDP and no DHCP.
+
+Ethernet NICs supported are (primo 2025) `ne2k`, `ne1k`, `wd8003`, `wd8013`, `ee16` (Intel Ethernet Express) and 3C509. AMD Lance support is in the works.
+
 # Intro
 
 TLVC inherited a relatively complete and reliable networking platform from ELKS: A reliable TCP/IP network stack and drivers to support the 10Mbps Ethernet and serial network connections (SLIP) networks. Since the fork, `ktcp` – the TCP/IP protocol engine – and the underlying drivers have been enhanced with stability and speed improvements and some bug fixes.
