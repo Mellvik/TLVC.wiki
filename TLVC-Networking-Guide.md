@@ -3,7 +3,7 @@ TLVC supports TCP/IP via Ethernet and serial lines. A reasonably complete FTP se
 
 The IP stack support ARP and responds to ICMP ECHO requests. There is no UDP and no DHCP.
 
-Ethernet NICs supported are (primo 2025) `ne2k`, `ne1k`, `wd8003`, `wd8013`, `ee16` (Intel Ethernet Express) and 3C509. AMD Lance support is in the works.
+Ethernet NICs supported are (primo 2025) ne2k, ne1k, wd8003, wd8013, ee16 (Intel Ethernet Express) and 3C509. AMD Lance support is in the works.
 
 # Intro
 
