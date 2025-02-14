@@ -345,6 +345,7 @@ I you want something more 'durable', install and run `lighttpd` (see below). If 
   - [lighttpd, other servers] `urlget http://10.0.2.2/tlvc/filename > local_filename`
 
 **urlget with ftp, ftpget**
+
 If an `ftp` server is already running, you're OK. Check the server config-files to determine if anonymous access is available, and what directory such access is limited to. If you will be using authentication (username and password), ensure your user is allowed incoming ftp access.
 
 FTP:
@@ -383,6 +384,7 @@ urlget tcp://host:2323 > localfile
 The port number is mandatory since there is no default. Notice that `nc` doesn't know when to terminate the connection, so you have to abort it with ^c.
 
 **ftpget and httpget**
+
 `urlget` may be linked to different names which will affect its behaviour. If you use `ftpget` it will use the ftp-protocol and the syntax is like this:
 ```
 ftpget host[:port]  filepath [user [passwd]] > localfile
@@ -405,6 +407,6 @@ As mentioned above, files may be transferred out of an TLVC system either using 
 - [QEMU]Use curl or wget to fetch the files: [qemu] `curl http://localhost:8080/filename > filename`.
 - [Physical machine] `curl http://10.0.2.15/filename > somename`
 
-In order to access files not in the httpd-directory, symbolic links are useful. For example, if you want to transfer the entire hard disk: `cd /var/www; ln -s /dev/hda myfile`, then use curl from the other end to fetch `myfile`. Be warned, this is going to take some time. As of this writing the transfer speed is about 27k bytes per second on a physical system (386/20, NE2K interface).
+In order to access files not in the httpd-directory, symbolic links are useful. For example, if you want to transfer the entire hard disk: `cd /var/www; ln -s /dev/hda myfile`, then use curl from the other end to fetch `myfile`. Be warned, this is going to take some time. As of this writing the transfer speed is about 27k bytes per second on a physical system (386/20, NE2K interface). A faster machine and a EE16 NIC can approach 100kb/s.
 
 Using `ftpget` is simpler, in particular if a ftp-server is already running on the destination machine. The syntax is documented above and is identical to the `ftpget` variant.
