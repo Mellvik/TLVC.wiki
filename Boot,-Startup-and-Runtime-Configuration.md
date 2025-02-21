@@ -6,11 +6,11 @@ At this point, getting anything at all on the screen is a major milestone. The b
 1. System power-on or reset will eventually attempt to load the boot sector from the device specified in your BIOS configuration. Or - if the system is old - it will try floppy A first, then the hard disk known as 'C'. 
 2. The boot-loader assumes a PC-compatible BIOS is available to access the boot device, and calls the BIOS to read the root directory to find the kernel, a file named 'linux'.
 3. If found, the 'linux' file is read and dots printed on the screen, one per block. Anything other than dots means trouble, but not necessarily serious trouble. More about that later.
-4. If the kernel load succeeds, the boot program will jump to it and the kernel will start initializing itself and the system, while printing informational messages to the console. These messages are important: Not only do they tell you what's working, they also provide valuable information about why if something fails. 
-5. If everything goes well (you may have to make adjustments to the configuration before you get to this point), you'll end up with a `login: ` prompt, which is another milestone.
+4. If the kernel load succeeds, the boot program will jump to it and the kernel will start initializing itself and the system, while printing informational messages to the console. These messages are important: Not only do they tell you what's working, they also provide valuable information about why if something fails. Part of the initialization is to read the `bootopts` file off the boot disk if it exists. 
+5. If everything goes well (you may have to make adjustments to the configuration before you get to this point), you'll end up with either a `login: ` prompt or a `#` shell prompt depending on the settings in the `bootopts` configuration file - in both cases another milestone.
 
 ## The primary bootloader
-
+[TBD] 
 
 ## Secondary boot
 
@@ -22,13 +22,13 @@ At this point, getting anything at all on the screen is a major milestone. The b
 
 # Understanding Boot Messages
 ## A Word About Boot Messages
-Boot messages are short messages from various components and stages during the boot and startup process. All operating systems emit messages during startup - some verbose, others rather terse. While not useful to the average user, the messages deliver important information to system administrators and developers. Some times showing error messages, most of the time just status information - of the type 'this device was found at this address'.
+Boot messages are short messages from various components and stages during the boot and startup process. All operating systems emit messages during startup - some verbose, others rather terse. While not necessarily useful to the average user, the messages deliver important information to system administrators and developers. Some times showing error messages, most of the time just status information - of the type 'this device was found at this address' or 'this disk has these partitions with these sizes'.
 
 A historical example follows - boot messages from a DEC PDP11/70 system loading Berkely Unix BSD 2.11. While this particular example is run on a simulator, the messages look exactly like they did on a real system in the 80s. Notice in particular the error condition reported numerous times - about file system full, which messes up the flow of messages - actually a good thing since it attracts attention.
 
-Most systems keep these messages in a log file so they may be examined later. Extremely useful when tracking down elusive problems that may have developed over time. TLVC does not have that 'luxury' simply because it would be too expensive in terms of resources. Plus such logging require administration, something more or less automatic to manage (delete, compress, archive, ...) the log files. We're not there yet.
+Most systems keep these messages in a log file so they may be examined later. Extremely useful when tracking down elusive problems that may have developed over time. TLVC does not have that 'luxury' simply because it would be too expensive in terms of resources. Plus such logging require administration, a more or less automatic process to manage (delete, compress, archive, ...) the log files. We're not there yet.
 
-In this context our focus is boot messages, but keep in mind that system messages to the console continue while the system is running: Notices about unusual conditions, errors, notable events - or simply printing the time and date at regular intervals in order to keep track of when various events happened. The degree of verbosity may be configurable - a useful aid when diagnosing problems.
+In this context our focus is boot messages, but keep in mind that system messages will continue to appear on the console continue while the system is running: Notices about unusual conditions, errors, notable events - or simply printing the time and date at regular intervals in order to keep track of when various events happened. The degree of verbosity may be configurable - a useful aid when diagnosing problems.
 
 ```
 Boot from ra(0,0,0) at 0172150                                                
