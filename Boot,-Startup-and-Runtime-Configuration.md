@@ -209,7 +209,7 @@ The `bootopts`-file has 3 types of settings: Regular parameters, environment set
 HOSTNAME=tlvc15
 QEMU=1
 LOCALIP=10.0.2.15
-net=ne0
+NET=ne0
 PATH=/bin
 sync=30
 GATEWAY=10.0.2.1
@@ -218,7 +218,7 @@ TZ=GMT0
 HISTORY=30
 # 
 ```
-There is a meaning to this 'mess': While the lowercase environment settings (like `net=ne0`) are passed to the first process to run on the system after boot, usually `/bin/init`, in some cases `/bin/sh` or `/bin/sash`, they are not passed on in a multiuser setting. The uppercase settings on the other hand, are passed on. This distinction provides a very flexible means for the developer and user to customize the system in a lot of ways without having to make low level changes.
+There is a meaning to this 'mess': While the lowercase environment settings (like `sync=30`) are passed to the first process to run on the system after boot, usually `/bin/init`, in some cases `/bin/sh` or `/bin/sash`, they are not passed on in a multiuser setting. The uppercase settings on the other hand, are passed on. This distinction provides a very flexible means for the developer and user to customize the system in a lot of ways without having to make low level changes.
 
 Finally, there is the `#`-character: Like on most Linux and Unix systems, the hash starts a comment which extends to the end of the line.
 
@@ -263,14 +263,16 @@ The available `bootopts` settings are described in detail below (check out the e
 
 **`netbufs=0,0`** Currently applies to the `ne0` interface only and specifies the number of receive and transmit buffers (respectively) to allocate. The feature is considered experimental and does not currently have significant performance effect unless the system is very heavily loaded. Reasonable settings are 2,0 or 2,2. 2,0 is the default, set in tlvc/arch/i86/driver/net/netbuf.h`. Refer to the [TLVC Developer Notes pt. II: Networking](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-II:-Networking) section for details. Also, there is a section devoted to this option in particular in the Wiki document [TLVC Networking Guide](https://github.com/Mellvik/TLVC/wiki/TLVC-Networking-Guide).
 
-**`ne0=`, `wd0=`, `ee0=` , `3c0=` , `le0= `** These are settings for each individual network interface type. Remember that the system supports only one active network interface at any time. You may, however, install many physical NICs in the system as long as they con't 'collide' in terms of port addresses. 
+**`ne0=`, `wd0=`, `ee0=` , `3c0=` , `le0= `** These are settings for each individual network interface type. Remember that the system supports only one active network interface at any time. You may, however, install many physical NICs in the system as long as they con't 'collide' in terms of port addresses and memory mapped segments. 
 
 With several NICs installed (and initialized correctly during startup, check the boot messages on the console), you can switch between them on a running system using the `net stop` and `net start` command. The parameters are: IRQ (decimal), base IO port (hex), shared memory address (hex), flags (hex), like `wd0=11,0x320,0xCC00,0x80`. 
 
 NICs without shared memory capability will ignore the shared memory field. Leave the commas in place though. Also note that if more than one physically installed NIC uses shared memory, their memory segments cannot overlap! Again refer to the TLVC Developer Notes Wiki for details. A physically installed interface may be disabled by setting the port address to 0.
 
+Several NICs sharing the same IRQ may or may not work: The IRQ is allocated when a NIC is opened, not when it's configured. Similarly the IRQ is released when the NIC device is closed, making to available to a different NIC. However, since the ISA specification doesn't cover this situation, the first NIC using a particular IRQ line may hold on to it after the driver has released it anyway. IOW your mileage will vary.
+
 ### System environment variables
-**`net=`** See networking above
+**`NET=`** See networking above
 
 **`LOCALIP=`** Set the system's IP address. DHCP is not implemented.
 
