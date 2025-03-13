@@ -163,6 +163,7 @@ tlvc15# hd b800:0#3840
 ```
 <img width="725" alt="Skjermbilde 2025-01-12 kl  15 33 48" src="https://github.com/user-attachments/assets/25a175fa-fca1-402b-a318-29a330829599" />
 
+Or, if you're booting from a reasonably populated root filesystem, the `cons` utility will be included, a lot more convenient.
 
 In the TLVC boot message listing above, which was captured from a serial console on QEMU, the initial pre-kernel messages were added manually from the physical screen (the lines without line numbers added). These early stage messages are discussed in the `boot` chapters above.
 
@@ -189,6 +190,8 @@ In the TLVC boot message listing above, which was captured from a serial console
 17. **`/bin/init: Can't open /dev/ttyS2 (errno 6)`** - the final step if the system is configured to run multiuser (the absence of the 'n' command in `bootopts`) has for `/bin/init` to run through `/etc/inittab` to start subsystems according to the desired run level (set in `bootopts`, usually '3'). This error message warns that `inittab` wants a `/bin/getty`(login) process to be started on the serial line `/dev/ttyS2`, but that line does not exist on this system ('errno 6' means 'No such device or address').
 
 After this, the `getty` process is started on the console and possibly serial lines available. The system is now running (presumably) normally and you're ready to log in. Use 'root' to login, there is no password.
+
+Note: In the boot messages you may find 2 or even 3 items with the same IRQ. This may be, but usually isn't an error. First of all, devices may be present in the kernel but not in the physical machine. Secondly, since TLVC doesn't allocate an IRQ line until a device is actually opened, physical devices may actually share and IRQ, as long as they don't attempt to allocate it at the same time. Not an entirely reliable expectation since the hardware wasn't designed that way, but one that usually works well.
 
 
 # Runtime Configuration: Understanding and using `bootopts`
