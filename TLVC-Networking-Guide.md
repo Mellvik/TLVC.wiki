@@ -1,7 +1,7 @@
 # In Short
 TLVC supports TCP/IP via Ethernet and serial lines. A reasonably complete FTP server (`ftpd`), a simple HTTP server (`httpd`) and a telnet daemon (`telnetd`) are available to handle incoming connections. For outgoing connections there is the `telnet` and `ftp` commands, plus `ftpget`, `urlget` and `httpget` - actually the same program with three different names.
 
-The IP stack support ARP and responds to ICMP ECHO requests. There is no UDP and no DHCP.
+The IP stack supports ARP and responds to ICMP ECHO requests. There is no UDP and no DHCP.
 
 Ethernet NICs supported are (primo 2025) ne2k, ne1k, wd8003, wd8013, ee16 (Intel Ethernet Express) and 3C509. AMD Lance support is in the works.
 
@@ -14,6 +14,52 @@ At the application level, TLVC supports the `telnet`-protocol (inbound and outbo
 In addition to this document, there are many details to be found in the `man`-pages, like `man ktcp` or `man ne` - the latter for info about the NE1k/NE2k Ethernet drivers. 
 
 For low level & developer info, please refer to the [TLVC Developer Notes pt. II](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-II:-Networking) for more information.
+
+# TLVC Network Implementation
+The environment in which TLVC runs is by nature memory constrained. It is also contained by CPU capacity, in particular if running on XT class hardware. A third constraint is the segmented memory architecture: While various memory models are available, the larger they get, the more 'expensive' they become, in complexity, (in)efficiency and speed. Thus every design decision will be coloured by these constraints.
+
+When adding low level subsystems like networking to the operating system, the question will always be whether to add it to the kernel itself or to create a so-called 'user space' implementation. The first is preferable for any number of reasons - simpler, more efficient, smaller etc. if memory space is available. In the ELKS case, where TLVC is coming from, a kernel implementation was not an option. The compiler subsystem used at the time did not allow for the introduction of a larger memory model.
+
+The user space implementation was the only viable choice. Even today, with a new and much more powerful (gcc-based) tool-chain 'running the show', it may be argued that the current architecture is optimal for the target environment. The flexibility of not loading TCP/IP support unless needed is attractive for a number of reasons, not the least in development and when diagnosing hardware and systems.
+
+## Architecture
+The key component in the networking subsystem is the `ktcp` process, a user space program that implements the most important parts of IP and TCP. Packets pass from the network interface via the appropriate driver in the kernel to `ktcp`, then back to the kernel's socket implementation and onward to the application - and vice versa. `ktcp` establishes, maintains and takes down connections, takes care of handshaking (ACKs) and retransmits, timeouts, address mapping (ARP) and much more. 
+
+```
+       ^  ^     ^
+    |  |  |  |  |         packets in/out 
+    v        v
+  +-------------------------+
+  | Network interface (NIC) |
+  +-------------------------+
+  |      Kernel driver      |
+  +-------------------------+ via /dev/wd0, ne0, ee0 etc
+  |         KTCP            |
+  +-------------------------+ via /dev/tcpdev
+  |   Kernel socket API     |
+  +-------------------------+ via system-calls
+  | Application program     |
+  | or server process       |
+  | (like telnet, telnetd). |
+  +-------------------------+
+```
+
+In some cases, like handling ARP and pings (ICMP), `ktcp` does all the work, there is no user application involved. In most cases, `ktcp` is the middle-man, responding to incoming traffic, passing the data parts along to applications, and accepting data from applications, creating the network packets with addressing, checksums etc. and sending it along. In doing so, `ktcp` talks almost directly with the in-kernel drivers (via `reads`, `writes`, `selects` etc.). In fact, unless the driver is buffered, i.e. having its own level of buffering, packets are read directly from and written directly to `ktcp`´s internal buffers by the drivers.
+
+## Efficiency
+While this architecture is flexible and eases kernel memory constraints, it can never be fast. When a packet arrives, an interrupt causes the kernel to take control. The kernel (driver) sets a flag to indicate available data, which will then cause the `ktcp` process to be scheduled and run asap. `ktcp` in turn reads the packet, extracts the data, and acknowledges the packet to the sender (which means sending an ACK packet). If the data is destined for a user program, say `telnet`, it is sent back to the kernel which now have two pending tasks: Sending the ACK and passing along the data. Finally the application is awakened by the availability of data and scheduled to run.
+
+This can never be fast. Rather the opposite, it's always slow - obviously depending on what else is going on on the system at the time. That said, networking performance on AT class systems is decent: Transfer speeds at between 30kbps and 100kbps (via `ftp`). On XT class systems more like 4-15 kbps, which isn't all that bad considering.
+
+Can performance be improved? Always, but in this case not much. When thinking about performance, the key is to know where the bottlenecks are. The short description above should make that obvious: Task switching. Regardless of the network speed, the driver speed, buffers etc., it's not going to make much difference because of the number of task switches involved in every packet transfer. This is why we're seeing minimal difference between 8bit and 16bit NICs - for example. The advantage of doubling the speed at which memory is transferred between buffers accounts for a very small percentage of the total packet processing time. The only case in which driver level efficiency becomes visible is when `ping`ing a TLVC system - small pings, large pings, ping-floods etc. This is also an ideal way to stress-test the networking subsystem, driver level. Large `ping`s flooding, maybe even from several sources while trying to do something in the system in parallel is an interesting excercise.
+
+If we move one step higher in the network hierarchy, there actually is a factor that affects performance and can be significantly improved: Packet flow. Inside a TCP-connection there are data-packets and ACKs, as we've mentioned already. And there are low level protocol parameters like window size, timeouts and retransmits. Tuning these is challenging, having them adapt to the circumstances automatically and dynamically is art. The worst case situation is this: send packet, wait for ack, send packet, wait for ack. The NIC and the network is idle most of the time while packet processing is going on. The slower the system(s), the less efficient.
+
+The best case is to take full advantage of the receiver's 'window', the available buffer space: Send as many packet as will fit, tick them off as OK as ACKs come in, send more as completed packets free up space. This way, sending and receiving becomes asynchronous, the receive buffer evens out the flow and the efficiency (and actual speed) increases dramatically. Books (and algorithms and standards) have been written about how to optimize this - and the physical capabilities of both networks and hosts/clients have improved dramatically over the 40+ years that TCP/IP has been in widespread use.
+
+However, most of this work doesn't apply to our case because our systems are about as fast or slower than the systems used even in the earlier days of TCP networking. Like, what happens when an extremely fast system communicates with an extremely slow system, like a PC/XT running TLVC? Or, what happens when two very slow systems communicate? It's a different world with entirely different challenges. For example, most systems of today have a 'window size' of 64k bytes or more. `ktcp` typically offers a receive window size of 4380 bytes. This may be increased, but interestingly, increasing it is more likely to slow down the transfer and eat more resources than the opposite.
+
+Long story short, at the time of this writing (03/25), a new version of `ktcp` is in the works which significantly improves performance in many of these rather peculiar situations. With that implementation comes a detailed discussion of many of the challenges faced and solutions chosen - along with how the various protocol mechanisms have been implemented and tuned.
 
 # TLVC Networking Support
 TLVC supports several different ISA-based Ethernet interfaces and a solid TCP/IP implementation via the `ktcp` user space process. The quality and diversity of this support is improving constantly. Until (approximately) 2020 the `urlget` program was the key to move files into TLVC. Today, the `ftp` user application and the `ftpd` server deamon - which implement most basic `ftp` commands, represent the most convenient file transfer mechanism, enabling interactive file transfers and the use of visual file managers like FileZilla with TLVC.
