@@ -19,12 +19,22 @@ In TLVC, the code related to booting is located in the `bootblocks` directory. `
 If we're booting off of a FAT volume, whether floppy or hard disk, the process is slightly different.
 [TBD]
 
-## The primary bootloader
+## The boot-sector and MBR
 [TBD] 
 
 ## Secondary boot
+[TBD]
 
 ## Boot errors
+
+Boot code - whatever the level - is notoriously tight on space. The messages - for errors and other information - are correspondingly terse, usually just a code - a letter, number or character. Here's the translation:
+
+- `.` - a block read successfully from the boot device
+- `*` - block read error, will be retried up to five times, happens on small floppies mostly, occasionally on MFM hard disks, in most cases recoverable
+- `1!` - Too many retirees on read
+- `2!` - Cannot read second sector of MINIX boot (no payload)
+- `3!` - Kernel (/linux) not found in system directory (no system)
+- `4!` - Bad system file format (incorrect header or invalid /linux image)
 
 # Kernel startup
 
