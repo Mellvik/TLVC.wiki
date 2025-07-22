@@ -95,15 +95,16 @@ Starting daemons 'telnetd' 'ftpd -d'
 #
 ```
 
-`net start` and the corresponding `net stop` commands are automatically run at startup if `net=xxx` is included in the TLVC config-file `/bootopts`, ´xxx´ being one of the supported interface types, currently `ne0` (ne2k/ne1k), `wd0` (wd8003/wd8013), `3c0` (3Com 3C509), `ee0` (Intel EtherExpress 16) and `le0` (AMD Lance) - the latter in the works and not completed at the time of this writing. The same configfile includes other options that define the network configuration. For more information, check out the chapter on Boot options in the main wiki. Here is a partial `/bootopts` file, please refer to the [TLVC Boot, startup and Runtime Configuration](https://github.com/Mellvik/TLVC/wiki/Boot,-Startup-and-Runtime-Configuration) Wiki for a detailed run-through of `bootopts` and its options:
+`net start` and the corresponding `net stop` commands are automatically run at startup if `NET=xxx` is included in the TLVC config-file `/bootopts`, ´xxx´ being one of the supported interface types, currently `ne0` (ne2k/ne1k), `wd0` (wd8003/wd8013), `3c0` (3Com 3C509), `ee0` (Intel EtherExpress 16) and `le0` (AMD Lance) - the latter in the works and not completed at the time of this writing. The same configfile includes other options that define the network configuration. For more information, check out the chapter on Boot options in the main wiki. Here is a partial `/bootopts` file, please refer to the [TLVC Boot, startup and Runtime Configuration](https://github.com/Mellvik/TLVC/wiki/Boot,-Startup-and-Runtime-Configuration) Wiki for a detailed run-through of `bootopts` and its options:
 ```
 ## boot options                                               
-console=ttyS0,38400 debug=0 net=ne0 3 # serial console, multiuser, networking     
+console=ttyS0,38400 debug=0 3 # serial console, multiuser, networking     
 #TZ=MDT7                # timezone                                              
 #QEMU=1                 # ftpd on QEMU                                          
 HOSTNAME=tlvc1          # set network IP from /etc/hosts                        
 LOCALIP=10.0.2.16       # This machine's IP address
-GATEWAY=10.0.2.2                                                                                                                       
+GATEWAY=10.0.2.2
+NET=ne0
 ne0=9,0x380,,0x80
 #wd0=11,0x320,0xCC00,0x80
 #3c0=15,0x300,,0x80
@@ -122,7 +123,7 @@ Here's a list of important network configuration considerations and non-obvious 
 - The NICs are auto-configuring, which means that the system looks for them at boot-time and configures those found. Activation occurs later. 
 - The installed NICs must be configured to use the IO address specified in `bootopts`, or - if there is no `bootopts` setting for the NIC, the setting in the `ports.h` header file. Exceptions from this rule are the 3Com 3C503 NIC (`el0`) and the EtherExpress 16 (`ee0`), which allow the IO address from `bootopts` to override the preprogrammed addresses.
 - Only one NIC may be active at any time. You can switch between them at run-time using the `net stop` and `net start` commands. E.g. to switch from the currently active interface (say, `ne0`) to the `wd`-interface, use the command `net stop; net start wd0`. And then, if you'd like to switch back, `net stop; net start ne0`. `ktcp` supports so called gratuitous ARP which makes such switching practical. 
-- If the `net=` option is found in the `bootopts` file - like `net=ne0`- the system will run the `net ne0` command at startup time and configure the network according to the settings in the `/etc/net.cfg` file. Otherwise the net must be started manually.
+- If the `NET=` option is found in the `bootopts` file - like `NET=ne0`- the system will run the `net ne0` command at startup time and configure the network according to the settings in the `/etc/net.cfg` file. Otherwise the net must be started manually.
 - Some times, in particular when looking for boot problems, it is convenient to just turn off a NIC without going through the hassle of building a new kernel. The IO address part of the configuration line in `bootopts` may be set to zero to achieve this, as in `ne0=9,0x0,,0x80`. When booting, the kernel will report the interface as 'disabled'.
 - The `netbufs=` directive instructs the kernel to allocate the specified number of receive and transmit buffers (respectively) for the NIC. See the next paragraph for details about this.
 - The IRQ line for NICs is not allocated at boot time but rather when the network is started. This allows all network interfaces to share the same IRQ. This means that the kernel's boot message about a NIC found (as in `eth: ne0 at 0x320, irq 2, (ne1k) MAC 00:1f:11:02:60:2d, flags 0x80, bufs 2r/0t`), doesn't mean the NIC will work, but that a NIC of this type was found at the given address (the proof of the pudding being the reported MAC address). The IRQ has not been assigned at this time, and thus not tested.
