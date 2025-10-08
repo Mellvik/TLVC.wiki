@@ -49,16 +49,25 @@ At the OS level, the major difference between ELKS and TLVC is that the latter i
 
 This is one of many side effects of becoming interrupt driven. Another is that network traffic is much more smooth with fewer retransmissions and practically no lost connections. The fact that the ethernet drivers are now completely interrupt driven too helps. Not necessarily higher transmission speeds on an idle system but a more stable, smooth and error free performance and visibly better utilization of the old machine's resources.
 
-## Summary of enhancements since ELKS 0.6.0 (as of July 2023 - check the readme file on the front page for a more updated list)
+## Some of enhancements int TLVC since ELKS 0.6.0 (check the readme file on the front page for a more updated list)
 - Numerous bug fixes in the kernel
 - Many fixes and enhancements to utilities
 - Ethernet drivers have optional IO buffering which enables them to be completely interrupt driven: Increased stability and performance
 - Many enhancements and bug fixes in `ktcp`, the TCP/IP implementation.
 - New 'direct' drivers replace the BIOS hd/floppy driver, making block IO completely interrupt driven. 
-- The cross development system has been fixed to run on Apple M1/M2 platforms.
+- The cross development system has been fixed to run on Apple M platforms.
 - Command history has been added to the main shell (ash).
 - Raw/char drivers have been added for disk/floppy IO, an important enhancement for both diagnostics and system utilities.
-- ... and much more
+- Support for XT-IDE and XT-CF disk/CF/SSD interfaces
+- Support for MFM disk drives
+- New and updated Ethernet drivers, includes the Intel EtherExpress 16 and AMD LANCE based interfaces
+- A new `meminfo` utility which paints memory usage using ascii graphics (`-M` and `-P` options)
+- Expanded XMS support with kernel in HMA, network buffers in XMS, ...
+- UMB support
+- Unlimited `bootopts` file size and many new runtime configuration options
+- XT class systems may now boot off of 720 floppies
+
+... and much more.
 
 ## What TLVC is not
 - … plug and play: You're expected to have some technical proficiency and experience with basic command line tools and development tools, like running menuconfig and familiarity with the make command.
