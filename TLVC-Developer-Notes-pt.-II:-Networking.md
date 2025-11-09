@@ -4,9 +4,9 @@ Refer to the TLVC Networking Guide Wiki for a practical introduction to networki
 
 _[By Helge Skrivervik/@mellvik 2024]_
 
-TLVC inherited the general driver API from ELKS, which remains unchanged. However, there is more to a driver interface than the API itself - In particular in a system this compact: Global variables, assumptions about the environment, configuration options etc. This document outlines these 'environmental issues' - and is subject to change as the environment evolves.
+TLVC inherited the general driver API from ELKS, which remains unchanged. However, there is more to a driver interface than the API itself - in particular in a system this compact: Global variables, assumptions about the environment, configuration options etc. This document discusses these 'environmental issues' - and is subject to change as the environment evolves.
 
-Most NIC drivers have a ASM-component with functionality that partly overlap. In order to optimize and not the least to increase portability, these components are going away over time, being replaced by C code or being merged into kernel libraries. The exception being the `ne2k` driver which has significant parts implemented in ASM code and most likely will remain that way for efficiency reasons.
+Some NIC drivers have a ASM-component with functionality that partly overlap. In order to optimize and not the least to increase portability, these components are going away over time, being replaced by C code or being merged into kernel libraries. The exception being the `ne2k` driver which has significant parts implemented in ASM code and most likely will remain that way for efficiency reasons.
 
 Default configuration settings - irq, ioport, … - for NIC interfaces (and other interfaces) are set in `tlvc/include/arch/ports.h`. These settings populate the `netif_parms`-array in `init/main.c` and are overridden by per-NIC settings from `/bootopts` at boot time. `ports.h` is not needed but the drivers.
 
@@ -57,9 +57,11 @@ The `model_name` and `dev_name` are more consistently used by the networks drive
 
 ### Buffer configuration for TLVC Ethernet NICs
 
-NIC buffering is experimental in TLVC, and currently implemented only in the `ne2k` NIC driver. Given its experimental nature there are several configuration options in order to evaluate what works and what does not. There is of course a dynamic in this in that what works depends on other components of the system. The more asynchronous the IO system in general becomes, the more useful NIC-buffering becomes as it can take advantage of overlapping IO.
+NIC buffering is experimental in TLVC, and currently implemented only in the `ne2k` NIC driver. Given its experimental nature there are several configuration options available, allowing test/evaluation of what works and what does not. There is of course a dynamic here in that what works depends on other components of the system. The more asynchronous the IO system in general becomes, the more useful NIC-buffering becomes as it can take advantage of overlapping IO.
 
-As of July 2024, there is little if any benefit in allocating transmit buffers for NICs. Extensive testing confirms that given the typical speed/performance of the systems involved and the nature of today's networks, a transmitted packet will exit the NIC (and generate a transmit complete interrupt) almost before the write-packet routine has returned to its caller. This means (among other things) that allocating 4 on-NIC tx-buffers, as we do in the `ee16`-driver with 32k RAM, is really a waste.
+As of July 2024, there is little if any benefit in allocating _transmit_ buffers for NICs. Extensive testing confirms that given the typical speed/performance of the systems involved and the nature of today's networks, a transmitted packet will exit the NIC (and generate a transmit complete interrupt) almost before the write-packet routine has returned to its caller. This means (among other things) that allocating 4 on-NIC tx-buffers, as we do in the `ee16`-driver with 32k RAM, is really a waste.
+
+The exception is really slow system, i.e. XT class systems. On such systems even the transmit buffer becomes useful thanks to the interrupt driven nature of the NIC drivers in general and the `ne2k`-driver in particular. Anything that can be offloaded to run asynchronously helps general performance. So, given the availability of memory, allocating 1 or 2 transmit buffers and 2-4 receive buffers is a good thing. The latter will augment whatever buffer space the NIC itself has and reduce the chances of NIC overruns.
 
 The current buffer implementation offers 3 buffer strategies:
 * No buffers: The driver is moving data directly to/from the requester
