@@ -31,9 +31,9 @@ Boot code - whatever the level - is notoriously tight on space. The messages - f
 
 - `.` - a block read successfully from the boot device
 - `*` - block read error, will be retried up to five times, happens on small floppies mostly, occasionally on MFM hard disks, in most cases recoverable
-- `1!` - Too many retirees on read
-- `2!` - Cannot read second sector of MINIX boot (no payload)
-- `3!` - Kernel (/linux) not found in system directory (no system)
+- `1!` - Read error - too many retries on read
+- `2!` - Cannot read second sector of MINIX boot (no payload) [deprecated]
+- `3!` - Kernel (/linux) not found in root directory (no system)
 - `4!` - Bad system file format (incorrect header or invalid /linux image)
 
 # Kernel startup
