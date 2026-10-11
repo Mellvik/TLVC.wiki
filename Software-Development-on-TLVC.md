@@ -75,7 +75,7 @@ assembler listings produced by the C compiler.
 
 The basic RAINBOW/VENIX assembler syntax is: 
  
-label: op[b] [dst/src][,src1 I comments  
+label: op[b] [dst/src][,src] | comments  
 where *dst/src* take the form:  
 reg:		ax,bx,cx,dx,bp,si,di,sp and also h,l for x  
 constant:       * for byte or # for word with normal C constants  
@@ -86,7 +86,6 @@ indirect:	(reg) except no (bp)
 Several relevant pseudo ops:  
 
 | .text  |                   | text or code space |
-| ------ | ----------------- | ------------------ |
 | .data  |                   | data space         |
 | .comm  | name, size        | BSS space          |
 | .globl | name              |                    |
@@ -94,10 +93,10 @@ Several relevant pseudo ops:
 | .byte  | constant [, ... ] |                    |
   
 The input and output instructions are:  
-*IN*		   reads a byte from port address specified in DX register into AL register.  
-*IN port address*  reads a byte from specified port address into AL register.  
-*OUT*		   writes a byte from the AL register to the port address specified into the DX register.  
-*OUT port address* writes a byte from the specified port address into the DX register.  
+*IN*           reads a byte from port address specified in DX register into AL register.  
+*IN portaddr*  reads a byte from specified port address into AL register.  
+*OUT*          writes a byte from the AL register to the port address specified into the DX register.  
+*OUT portaddr* writes a byte from the specified port address into the DX register.  
 ```
   
   
