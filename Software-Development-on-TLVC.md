@@ -1,4 +1,4 @@
-### Intro
+## Intro
 Since mid-2026 TLVC has - in addition to everything else - been a software development platform. An OS and a platform with a complete set of  'standard Unix' development tools: Compilers, linker, library tools and 'auxiliary' tools like make, yacc, awk, etc. This availability changes the character and the usage of TLVC. How this change came about is documented elsewhere. This Wiki is a user manual for the TLVC development tools.  
   
 **The caveats**  
@@ -35,7 +35,7 @@ The basic command line options are equally familiar:
 - `-c` to save the object file, skip linking  
 - `-O` to invoke the optimizer, no number, there are no 'optimization levels'  
 - `-o` to specify the name for the linked binary  
-- ´-S` to create an assembly file  
+- `-S` to create an assembly file  
 - `-l` for additional libraries  
 - `-D` and `-U` for command line (un)defines  
 - `-I` (cap-i) for additional include paths  
@@ -60,7 +60,7 @@ The linker (`ld`) is hiding behind `cc` most of the time. But there are occasion
 - When using the `-z` option to get low stack as described in the examples above, the stack is fixed at 8k and the stack guard code is automatically included.  
 - When manually linked (compile to object file using the `-c` option), the low stack can be set to any size and the stack guard code can be omitted:  
     - Compile without the `-z` option, and there is no stack guard code, but the linking can still specify low stack  
-    - Link using `-z####` where `####` is the size of the stack - or default 8k if omitted.  
+    - Link using `-z#` where `#` is the size of the stack - or default 8k if omitted.  
 - The linker has options that allow the base address for the text, data and bss regions to be specified. It's not obvious in which cases this may be useful.   
   
 ## The assembler  
