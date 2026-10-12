@@ -59,12 +59,13 @@ All these variants, which one to use when? While there are no strict rules, ther
 The linker (`ld`) is hiding behind `cc` most of the time. But there are occasions in which using the linker directly is needed. The most obvious case is related to the low stack option:  
 - When using the `-z` option to get low stack as described in the examples above, the stack is fixed at 8k and the stack guard code is automatically included.  
 - When manually linked (compile to object file using the `-c` option), the low stack can be set to any size and the stack guard code can be omitted:  
-    - Compile without the `-z` option, and there is no stack guard code, but the linking can still specify low stack  
-    - Link using `-z#` where `#` is the size of the stack - or default 8k if omitted.  
+    - Compile without the `-z` option, and there is no stack guard code. 
+    - You can still use `-z` to tell the linker to place the stack low, and - if desired - set the stack size using `-z#` where `#` is the stack size. 
+    - If there is no `#`, the default 8k stack size is used. 
 - The linker has options that allow the base address for the text, data and bss regions to be specified. It's not obvious in which cases this may be useful.   
   
 ## The assembler  
-The Venix/86 assembler was never documented. The syntax looks like a mix of AT&T (gcc) and Intel, and quite a few instructions are simply not available, meaning 'use .data and hex code to use'. Which is what some of the low level Venix/86 drivers do. The assembler takes no options.  
+The Venix/86 assembler was never documented. The syntax is a mix of AT&T (gcc) and Intel (obviously inherited from the PDP-11 and minimally adjusted), and quite a few instructions are simply not available, meaning 'use .data and hex code to use'. Which is what some of the low level Venix/86 drivers do. The assembler takes no options.  
   
 Here's what exists of documentation from the Venix/PRO as manual page ('Rainbow/Venix' is the same as 'Venix/86'). Note that the operand order is Intel, not gcc - dst first, src after:  
 ```  
