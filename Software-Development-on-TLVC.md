@@ -33,7 +33,7 @@ Then there are the libraries in `/lib` and `/usr/lib` and the include files in t
   
 The basic command line options are equally familiar:  
 - `-c` to save the object file, skip linking  
-- `-O` to invoke the optimizer, no number, there are no 'optimization levels'  
+- `-O` to invoke the optimizer - no number/level, there are no 'optimization levels'  
 - `-o` to specify the name for the linked binary  
 - `-S` to create an assembly file  
 - `-l` for additional libraries  
@@ -62,7 +62,7 @@ The linker (`ld`) is hiding behind `cc` most of the time. But there are occasion
     - Compile without the `-z` option, and there is no stack guard code. 
     - You can still use `-z` to tell the linker to place the stack low, and - if desired - set the stack size using `-z#` where `#` is the stack size. 
     - If there is no `#`, the default 8k stack size is used. 
-- The linker has options that allow the base address for the text, data and bss regions to be specified. It's not obvious in which cases this may be useful.   
+- The linker has options that allow the base address for text, data and bss regions to be specified. It's not obvious in which cases this may be useful.   
   
 ## The assembler  
 The Venix/86 assembler was never documented. The syntax is a mix of AT&T (gcc) and Intel (obviously inherited from the PDP-11 and minimally adjusted), and quite a few instructions are simply not available, meaning 'use .data and hex code to use'. Which is what some of the low level Venix/86 drivers do. The assembler takes no options.  
@@ -107,9 +107,22 @@ Using `make`,  `ar`, `nm` and more
 TBD
 
 ## Compiling Fortran77 code  
-  
-TBD
+No documentation is available for the Venix/86 Fortran compiler. What we have is the Unix V7 man-page and (limited) practical experience.
+
+The `f77` Fortran compiler front end works pretty much like `cc`, including most arguments, including `-O` and `-f`. Some notable exceptions:
+- `-z` will tell the linker to place the stack low, but will not add stack traps to the code.
+- `-C` will include code that checks array boundaries.
+
+`f77` is a two-pass compiler and requires significant memory to run (pass1 is a code mapped binary). The entire f77-library becomes part of the binary, which means the text size will always exceed 22k. 
+
 
 ## Using Basic  
 
-TBD
+Venix Basic is a slightly scaled down version of the at the time famous Basic interpreter from the University of British Columbia. It is ANSI compatible, has no graphics, somewhat limited PRINT USING capabilities, but other than that seems to run just fine.
+
+Being older than the Basic interpreter already included with TLVC, which its based on Robin Edwards' ArduinoBASIC and includes (some) graphic capabilities, it is likely not very useful. It does run the `Eliza.bas` program included with Edwards' Basic.
+
+Documentations is sparse, but being ANSI compatible, that's OK. There is a 9 page man page in the Venix/PRO manual and there is a complete language manual available at [UBC](https://www.cs.ubc.ca/sites/default/files/tr/1975/TM-75-06.pdf).
+
+<img width="695" height="911" alt="Skjermbilde 2026-10-13 kl  13 59 04" src="https://github.com/user-attachments/assets/dc5b9051-af10-41a8-a44b-53ea823febd6" />
+
