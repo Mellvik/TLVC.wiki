@@ -12,6 +12,11 @@ Being aware of these differences is important as you start using the tools: Whil
   
 ### About this Wiki  
 This Wiki is a user manual, not a man page. The latter lists and explains all options, error messages and usage of individual tools in short form, a fast reference. The user manual is the 'how to'. It puts the tools into context, explains what works, what does not and why, provides recommendations and in some cases technical discussion, examples etc. It get's you started - literally.  
+
+### Documentation
+While most of the Venix/86 specific documentation is lost, the complete set of manuals for the DEC/Pro version of Venix is [available](https://oldvcr.blogspot.com/2025/03/more-pro-for-dec-professional-380.html). Most of the content in this manual set applies to Venix/86. Also, there are many specific references to 'Rainbow/Venix' which for all practical purposes means 'Venix/86' (the DEC/Rainbow was an 8088 based machine).
+
+No on-line man-pages are available for any Venix variant, but some have been converted from the mentioned manual set. These are located in the `/usr/vman` directory in the distribution and may be rendered using the Venix `man`-command, not the TLVC `man`-command (because these man-pages need `nroff`). Note that the Venix `man`-command does not include a pager, you need to add that manually.
   
 ## Getting started  
 Venix/86 compatibility is the enabler for the development tools. As of late 2026 such compatibility is optional in TLVC, a menuconfig option. That is not likely to last. The 'load' imposed by the Venix/86 (V7 for short) shim layer is a mere 2.8kbytes, likely less than 2.5k when tuned.  
@@ -21,7 +26,7 @@ When enabled (CONFIG_COMPAT_V7), the kernel will include compatibility and the H
 When logging in as root on the system, PATH settings are already set up for the new environment. All files are located in the /usr directory tree, mostly in the same places as on a Venix or V7 system. Exceptions are `/bin/ld` and `/bin/as`, both hardcoded to `/bin` in the `cc` command.  
   
 ## Compiling C code  
-The C compiler tools will appear very familiar to any developer - both components and usage:  
+The C compiler tools will appear very familiar to any developer - both components and usage. Check the man-page for details.  
 - `cc` - the front end  
 - `cpp` - the preprocessor  
 - `c0` - the compiler itself, as opposed to it's predecessors it's a one-pass compiler  
@@ -29,7 +34,7 @@ The C compiler tools will appear very familiar to any developer - both component
 - `as` - the assembler with a somewhat weird, but understandable syntax  
 - `ld` - the linker  
   
-Then there are the libraries in `/lib` and `/usr/lib` and the include files in the usual places.  
+Then there are the libraries in `/lib` and `/usr/lib`, and the include files in the usual places.  
   
 The basic command line options are equally familiar:  
 - `-c` to save the object file, skip linking  
@@ -63,11 +68,13 @@ The linker (`ld`) is hiding behind `cc` most of the time. But there are occasion
     - You can still use `-z` to tell the linker to place the stack low, and - if desired - set the stack size using `-z#` where `#` is the stack size. 
     - If there is no `#`, the default 8k stack size is used. 
 - The linker has options that allow the base address for text, data and bss regions to be specified. It's not obvious in which cases this may be useful.   
+
+These and more options are detailed in the man-page.
   
 ## The assembler  
-The Venix/86 assembler was never documented. The syntax is a mix of AT&T (gcc) and Intel (obviously inherited from the PDP-11 and minimally adjusted), and quite a few instructions are simply not available, meaning 'use .data and hex code to use'. Which is what some of the low level Venix/86 drivers do. The assembler takes no options.  
-  
-Here's what exists of documentation from the Venix/PRO as manual page ('Rainbow/Venix' is the same as 'Venix/86'). Note that the operand order is Intel, not gcc - dst first, src after:  
+The Venix/86 assembler was never properly documented. The syntax is a mix of AT&T (gcc) and Intel (obviously inherited from the PDP-11 with minimal adjustments), and quite a few instructions are simply not available (meaning 'use .data and hex code instead'). Which is what some of the low-level Venix/86 drivers do. The assembler takes no options.  
+
+The man-page offers a minimum of insight into the assembler syntax and 'peculiarities', check it out for more details. in the meanwhile, here's an excerpt (from the Venix/PRO as manual page ('Rainbow/Venix' is the same as 'Venix/86')). Note that the operand order is Intel, not gcc - dst first, src after:  
 ```  
 Compiler additional assembler documentation is not provided for  
 RAINBOW/VENIX. The following brief notes are provided for users  
@@ -107,11 +114,13 @@ Using `make`,  `ar`, `nm` and more
 TBD
 
 ## Compiling Fortran77 code  
-No documentation is available for the Venix/86 Fortran compiler. What we have is the Unix V7 man-page and (limited) practical experience.
+No documentation is available specifically for the Venix/86 Fortran compiler. What we have is the DEC/PRO man-page (included in the distribution, use with caution) and (limited) practical experience.
 
-The `f77` Fortran compiler front end works pretty much like `cc`, including most arguments, including `-O` and `-f`. Some notable exceptions:
+The `f77` Fortran compiler front-end works pretty much like `cc`, including most arguments, including `-O` and `-f`. Some notable exceptions:
 - `-z` will tell the linker to place the stack low, but will not add stack traps to the code.
 - `-C` will include code that checks array boundaries.
+
+If given a C-language (.c) on the command line, `f77` will run the C compiler as if it were `cc`, typical Unix style behaviour. `f77` will also handle `ratfor` and some other variants implicitly, check the man-page. 
 
 `f77` is a two-pass compiler and requires significant memory to run (pass1 is a code mapped binary). The entire f77-library becomes part of the binary, which means the text size will always exceed 22k. 
 
