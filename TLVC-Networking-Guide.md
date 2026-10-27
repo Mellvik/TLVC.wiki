@@ -47,13 +47,13 @@ The key component in the networking subsystem is the `ktcp` process, a user spac
 In some cases, like handling ARP and pings (ICMP), `ktcp` does all the work, there is no user application involved. In most cases, `ktcp` is the middle-man, responding to incoming traffic, passing the data parts along to applications, and accepting data from applications, creating the network packets with addressing, checksums etc. and sending it along. In doing so, `ktcp` talks almost directly with the in-kernel drivers (via `reads`, `writes`, `selects` etc.). In fact, unless the driver is buffered, i.e. having its own level of buffering, packets are read directly from and written directly to `ktcp`´s internal buffers by the drivers.
 
 ## Implementation and Efficiency
-While this architecture is flexible and eases kernel memory constraints, it can never be fast. When a packet arrives, an interrupt causes the kernel to take control. The kernel (driver) sets a flag to indicate available data, which will then cause the `ktcp` process to be scheduled and run asap. `ktcp` in turn reads the packet, extracts the data, and acknowledges the packet to the sender (which means sending an ACK packet). If the data is destined for a user program, say `telnet`, it is sent back to the kernel which now have two pending tasks: Sending the ACK and passing along the data. Finally the application is awakened by the availability of data and scheduled to run.
+While this architecture is flexible and eases kernel memory constraints, it can never be fast. When a packet arrives, an interrupt triggers the interrupt handler in the appropriate driver. If the driver is buffered (currently the `ne` and `wd` drivers), it will either copy data from the NIC to a buffer (receive interrupt) or copy data from a buffer to the NIC (send-complete interrupt). All drivers will set the appropriate flags to tell the kernel that data is available (or sent ok). In turn the kernel will run `ktcp`. If new data is available, `ktcp` reads the packet, extracts the data, and acknowledges the packet to the sender (which means sending an ACK packet). If the data is destined for a user program, say `telnet`, it is sent back to the kernel which now have two pending tasks: Sending the ACK-packet 'down' to the driver and passing along the data 'up' to the application. Finally the application is awakened by the availability of data and scheduled to run.
 
 This can never be fast. Rather the opposite, it's always slow - obviously depending on what else is going on on the system at the time. That said, networking performance on AT class systems is decent: Transfer speeds at between 30kbps and 100kbps (via `ftp`). On XT class systems more like 4-15 kbps, which isn't all that bad considering.
 
-Can performance be improved? Always, but in this case not much. When thinking about performance, the key is to know where the bottlenecks are. The short description above should make that obvious: Task switching. Regardless of the network speed, the driver speed, buffers etc., it's not going to make much difference because of the number of task switches involved in every packet transfer. This is why we're seeing minimal difference between 8bit and 16bit NICs - for example. The advantage of doubling the speed at which memory is transferred between buffers accounts for a very small percentage of the total packet processing time. The only case in which driver level efficiency becomes visible is when `ping`ing a TLVC system - small pings, large pings, ping-floods etc. This is also an ideal way to stress-test the networking subsystem, driver level. Large `ping`s flooding, maybe even from several sources while trying to do something in the system in parallel is an interesting excercise.
+Can performance be improved? Always, but in this case not much. When thinking about performance, the key is to know where the bottlenecks are. The short description above should make that obvious: Task switching. Regardless of the network speed, the driver speed, buffers etc., it's not going to make much difference because of the number of task switches involved in every packet transfer. This is why we're seeing minimal difference between 8bit and 16bit NICs - for example. The advantage of doubling the speed at which memory is transferred between buffers accounts for a very small percentage of the total packet processing time. The only case in which driver level efficiency becomes visible is when `ping`ing a TLVC system - small pings, large pings, ping-floods etc. This is also an ideal way to stress-test the networking subsystem, driver level. Large `ping`s flooding, maybe even from several sources while trying to do something on the system in parallel is an interesting exercise.
 
-If we move one step higher in the network hierarchy, there actually is a factor that affects performance and can be significantly improved: Packet flow. Inside a TCP-connection there are data-packets and ACKs, as we've mentioned already. And there are low level protocol parameters like window size, timeouts and retransmits. Tuning these is challenging, having them adapt to the circumstances automatically and dynamically is art. The worst case situation is this: send packet, wait for ack, send packet, wait for ack. The NIC and the network is idle most of the time while packet processing is going on. The slower the system(s), the less efficient.
+If we move one step up in the network hierarchy, there actually is a factor that affects performance and can be significantly improved: Packet flow. Inside a TCP-connection there are data-packets and ACKs, as we've mentioned already. And there are low level protocol parameters like window size, timeouts and retransmits. Tuning these is challenging, having them adapt to the circumstances automatically and dynamically is art. The worst case situation is this: send packet, wait for ack, send packet, wait for ack. The NIC and the network is idle most of the time while packet processing is going on. The slower the system(s), the less efficient.
 
 The best case is to take full advantage of the receiver's 'window', the available buffer space: Send as many packet as will fit, tick them off as OK as ACKs come in, send more as completed packets free up space. This way, sending and receiving becomes asynchronous, the receive buffer evens out the flow and the efficiency (and actual speed) increases dramatically. Books (and algorithms and standards) have been written about how to optimize this - and the physical capabilities of both networks and hosts/clients have improved dramatically over the 40+ years that TCP/IP has been in widespread use.
 
@@ -66,8 +66,8 @@ TLVC supports several different ISA-based Ethernet interfaces and a solid TCP/IP
 
 You should verify that the ethernet interface was actually configured correctly during boot by looking at the console boot messages which should show one or more of these lines (depending on your configuration):
 ```
-eth: ne0 at 0x380, irq 9, (ne1k) MAC 00:1f:11:02:60:2d, flags 0x80
-eth: wd0 at 0x320, irq 11, ram 0xcc00, (wd8013) MAC 00:00:C0:BC:8F:4B, flags 0x80
+eth: ne0 at 0x380, irq 9, (ne1k) MAC 00:1f:11:02:60:2d, flags 0x80, bufs 3r/2t
+eth: wd0 at 0x240, irq 9, ram 0xce00, MAC 00:00:C0:65:EA:AD, smc8416/8k, bufs 3r/2t
 eth: 3c0 at 0x300, irq 15, (3c509) MAC 00:a0:24:67:7f:b1 (HWconf: 330/9), flags 0x80
 ```
 Use the `ps` command to check that the network is up and running (look for the `ktcp`-process and the `telnetd` and `ftpd` daemons):
@@ -95,7 +95,7 @@ Starting daemons 'telnetd' 'ftpd -d'
 #
 ```
 
-`net start` and the corresponding `net stop` commands are automatically run at startup if `NET=xxx` is included in the TLVC config-file `/bootopts`, ´xxx´ being one of the supported interface types, currently `ne0` (ne2k/ne1k), `wd0` (wd8003/wd8013), `3c0` (3Com 3C509), `ee0` (Intel EtherExpress 16) and `le0` (AMD Lance) - the latter in the works and not completed at the time of this writing. The same configfile includes other options that define the network configuration. For more information, check out the chapter on Boot options in the main wiki. Here is a partial `/bootopts` file, please refer to the [TLVC Boot, startup and Runtime Configuration](https://github.com/Mellvik/TLVC/wiki/Boot,-Startup-and-Runtime-Configuration) Wiki for a detailed run-through of `bootopts` and its options:
+`net start` and the corresponding `net stop` commands are automatically run at startup if `NET=xxx` is included in the TLVC config-file `/bootopts`, ´xxx´ being one of the supported interface types, currently `ne0` (ne2k/ne1k), `wd0` (all wd/smc ISA models), `3c0` (3Com 3C509), `ee0` (Intel EtherExpress 16) and `le0` (several AMD Lance models). The same configfile includes other options that define the network configuration. Here is a partial `/bootopts` file, please refer to the [TLVC Boot, startup and Runtime Configuration](https://github.com/Mellvik/TLVC/wiki/Boot,-Startup-and-Runtime-Configuration) Wiki for a detailed run-through of `bootopts` parameters and settings.
 ```
 ## boot options                                               
 console=ttyS0,38400 debug=0 3 # serial console, multiuser, networking     
@@ -108,7 +108,7 @@ NET=ne0
 ne0=9,0x380,,0x80
 #wd0=11,0x320,0xCC00,0x80
 #3c0=15,0x300,,0x80
-netbufs=2,1
+netbufs=2,2
 ...
 ```
 Which daemons to start automatically is configured in the `/etc/net.cfg` file. The examples in the file are reasonably self-explanatory. Note that the `httpd` daemon has to be enabled manually.
@@ -122,55 +122,19 @@ Here's a list of important network configuration considerations and non-obvious 
 - In order to keep the kernel as small as possible, use `menuconfig` to enable/disable just the interface(s) you need.
 - The NICs are auto-configuring, which means that the system looks for them at boot-time and configures those found. Activation occurs later. 
 - The installed NICs must be configured to use the IO address specified in `bootopts`, or - if there is no `bootopts` setting for the NIC, the setting in the `ports.h` header file. Exceptions from this rule are the 3Com 3C503 NIC (`el0`) and the EtherExpress 16 (`ee0`), which allow the IO address from `bootopts` to override the preprogrammed addresses.
-- Only one NIC may be active at any time. You can switch between them at run-time using the `net stop` and `net start` commands. E.g. to switch from the currently active interface (say, `ne0`) to the `wd`-interface, use the command `net stop; net start wd0`. And then, if you'd like to switch back, `net stop; net start ne0`. `ktcp` supports so called gratuitous ARP which makes such switching practical. 
+- Only one NIC may be active at any time. You can switch between them at run-time using the `net stop` and `net start` commands. E.g. to switch from the currently active interface (say, `ne0`) to the `wd`-interface, use the command `net stop; net start wd0`. And then, if you'd like to switch back, `net stop; net start ne0`. `ktcp` supports so called gratuitous ARP which makes such switching practical by informing peers on the LAN that a new interface has been associated with this systems IP address. 
 - If the `NET=` option is found in the `bootopts` file - like `NET=ne0`- the system will run the `net ne0` command at startup time and configure the network according to the settings in the `/etc/net.cfg` file. Otherwise the net must be started manually.
 - Some times, in particular when looking for boot problems, it is convenient to just turn off a NIC without going through the hassle of building a new kernel. The IO address part of the configuration line in `bootopts` may be set to zero to achieve this, as in `ne0=9,0x0,,0x80`. When booting, the kernel will report the interface as 'disabled'.
-- The `netbufs=` directive instructs the kernel to allocate the specified number of receive and transmit buffers (respectively) for the NIC. See the next paragraph for details about this.
+- The `netbufs=` directive instructs the kernel to allocate the specified number of receive and transmit buffers (respectively) for the NIC. See the next paragraph for details.
 - The IRQ line for NICs is not allocated at boot time but rather when the network is started. This allows all network interfaces to share the same IRQ. This means that the kernel's boot message about a NIC found (as in `eth: ne0 at 0x320, irq 2, (ne1k) MAC 00:1f:11:02:60:2d, flags 0x80, bufs 2r/0t`), doesn't mean the NIC will work, but that a NIC of this type was found at the given address (the proof of the pudding being the reported MAC address). The IRQ has not been assigned at this time, and thus not tested.
 - Be aware that the 3Com `el0` NIC may not give up its IRQ line when shut down. There isn't much to do about this. These interfaces were not made to do this at all, it's not part of any specification. The fact that it works on some of them is a strike of luck, not by design.
 
 ### The 'netbufs=' directive
-The Ethernet NIC drivers were created to not use buffers, but rather transfer data directory from user/process space to/from the buffers on the NIC cards. This works well, but limits performance in many situations. Thus the ability to use buffers was added. At the time of writing, the `ne2k` driver is the only one supporting this, but the other interfaces will be added to the club in 2024.
+In TLVC - and ELKS before it - Ethernet NIC drivers were created to not use buffers, but rather transfer data directly from/to user/process space to/from the buffers on the NIC cards. This works well and saves memory space, but the direct connection between application and driver/NIC limits performance and asynchronicity in the system. Thus, adding NIC level buffering has been on the which list for TLVC from the beginning. And buffering was added as an option to the `ne2k` driver in 2023. In 2026 the implementation was redone, made mandatory and added to the `wd/smc` driver as well. Other drivers will follow, with the exception of the Lance (`le`) driver, which always uses system memory for buffering, no NIC buffers.
 
-The addition of 'dynamic' network buffering opened up a number of options which were too tempting to not take advantage of. These are set in the `netbuf.h` file in the arch/i86/drivers/net` directory. The following excerpt from that file explains the basics:
-```
+Network buffers are allocated from the system heap. Each buffer is 1536 bytes long (one complete Ethernet packet). The `netbufs=` directive tells the system how many buffers to allocate. Allocation does not happen until the interface is started, that is, when you run the `net start` command, usually at system startup. This also means that the heap allocation is freed if the network ist stopped. 
 
-/* Buffer configuration for TLVC Ethernet NICs
- *
- * There are 3 buffer strategies:
- * - No buffers: The driver is moving data directly to/from the requester
- *	(via far mem move).
- * - Static buffers: The number of send and receive buffers specified in the
- *	NET_OBUFCNT and NET_IBUFCNT defines are allocated statically at
- *	compile time. The BUFCNT numbers may be 0, in which case the driver
- *	will run as if NO_BUFS was set (except the extra code is compiled in).
- * - Heap allocation: Buffer space is allocated from the kernel heap, which 
- * 	is slightly different from static allocation in that memory is 
- * 	allocated only if the network is running. Memory consumption will be 
- * 	slightly higher because of the headers in the heap allocation.
- *
- * When HEAP allocation is used, the # of buffers may be set in /bootopts via
- * the 'netbufs=' directive. 'netbufs=2,1' means 2 receive buffers, 1 transmit
- * buffer. The kernel will not do sanity checking on the netbufs= numbers,
- * it's entirely possible to make the system unbuutable by requesting too many
- * buffers. 2,1 or 2,2 are reasonable choices for regular usage. Again, zero is
- * a valid selection and will turn off buffers entirely.
- * When using heap allocation, a header strucure per buffer is also 
- * allocated from the heap, 6 bytes per buffer.
- *
- * AGAIN: zero buffers is always a valid choice - which complicates the driver 
- * somewhat but makes benchmarking much more convenient.
- */
-```
-The default setting is to use heap allocation, which is the most flexible since it allows you to turn off buffering and reclaim all the memory without recompiling the kernel. 
-
-How many buffers should be allocated? On TLVC, RAM is a scarce resource - as is performance. `netbufs=` is a very convenient tool to balance the two - and not the least, to experiment. Remember though that the `bootopts` file and thus the `netbufs=` setting is read at boot time only. Changes need a reboot.
-
-In general, a 2,0 setting (2 receive buffers, no transmit buffers - each buffer can contain a complete Ethernet packet, 1536 bytes) is good. Experiment with 0,0 to see if buffering is contributing at all, your mileage will vary wildly depending on the speed of the machine. Because of the way `ktcp` and the ne2k NIC currently work, extra transmit buffers are rarely useful. 
-
-In practice - the slower the machine, the more valuable the receive buffers, and the less valuable the transmit buffers. On a PC/XT, 3,0 is good. On a 386 @25MHz or higher, 2,1 or 2,2 is good (at the time of writing , the jury is still out on the value of more than one transmit buffer given the internal architecture of the kernel and the `ktcp` program).
-
-More considerations about speed, buffers and balance in the section about `ktcp` below.
+The default setting (if no `netbufs=`) is 2 receive, 2 send buffers, equal to `netbufs=2,2`. In most situations, `netbufs=3,1` may deliver more 'bang for the buck' - test it out! 
 
 ## Networking Software
 ### ktcp
