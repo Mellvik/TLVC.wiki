@@ -59,6 +59,13 @@ All these variants, which one to use when? While there are no strict rules, ther
 - Tiny model means no shared text. Use only if the program is small enough and the chances there will be more than one instance running at any one time is small.   
 - Otherwise use small (split I&D). When combined with `chmem` tuning, there is no resource benefit to using the tiny model. For fast turnaround (no `chmem`), using tiny is smaller, never exceeding 64k.  
 - Which stack model to use is more interesting. All Venix utilities use low stack (only a few include the stack guard, see below how that's done). Venix does this because the system doesn't preallocate heap. With the stack out of the way (as in 'not above the heap'), the data segment is open-ended, and heap allocated if/when needed. If the requested memory is not available, Venix uses 'expansion swap' to fix it. TLVC doesn't have that (yet) and preallocation is required. This means that stack location doesn't matter all that much. But, since low stack means the stack size is fixed at link time, while high stack means size can be adjusted at any time, like 'native' binaries, the latter makes life easier. Keep in mind though that this eliminates the ability to use the stack trap feature, which is more reliable than using heap expansion to catch stack growth.  
+
+### The Optimizer
+The code optimizer (`/lib/copt`) is one of the largest pieces of code in the Venix. Not documented anywhere, its working remains a mystery - until someone takes the time to compare unoptimized and optimized code. It is assumed to be a peephole optimizer - and probably is, but its size and speed (actually slowness) indicates there is more. Invoking it increases the compile time for a medium size program by a factor of 5.3 on average, which means 'avoid until done testing'. Example: Running `make` on V7 `troff` without optimization on QEMU takes 42 seconds, with optimization 3:55, almost 4 minutes. 
+
+While a large program, the optimizer makes very limited use of the heap (nominally 5k bytes), which is typical for most V7 programs. They use disk files instead, reducing memory-footprint to a minimum. This explains at least part of the slow speed.
+
+How efficient it is remains to be seen (test results coming). In terms of code size, a 10% reduction seems to be about average.
   
 ### Linker tricks  
 The linker (`ld`) is hiding behind `cc` most of the time. But there are occasions in which using the linker directly is needed. The most obvious case is related to the low stack option:  
@@ -68,6 +75,7 @@ The linker (`ld`) is hiding behind `cc` most of the time. But there are occasion
     - You can still use `-z` to tell the linker to place the stack low, and - if desired - set the stack size using `-z#` where `#` is the stack size. 
     - If there is no `#`, the default 8k stack size is used. 
 - The linker has options that allow the base address for text, data and bss regions to be specified. It's not obvious in which cases this may be useful.   
+- The `cc` front end works as a 'pure' linking command if there is nothing on the command line that needs compilation. This means that while `cc -z4096` to get 4096 bytes of low stack will fail if the compiler (`c0`) is involved, it will succeed otherwise. Using `cc` like this is much easier than using `ld` because you don't have to worry about standard/default libraries.
 
 These and more options are detailed in the man-page.
   
