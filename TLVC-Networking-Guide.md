@@ -1,9 +1,9 @@
 # In Short
-TLVC supports TCP/IP via Ethernet and serial lines. A reasonably complete FTP server (`ftpd`), a simple HTTP server (`httpd`) and a telnet daemon (`telnetd`) are available to handle incoming connections. For outgoing connections there is the `telnet` and `ftp` commands, plus `ftpget`, `urlget` and `httpget` - actually the same program with three different names.
+TLVC supports TCP/IP via Ethernet and serial lines. A reasonably complete FTP server (`ftpd`), a simple HTTP server (`httpd`) and a telnet daemon (`telnetd`) are available to handle incoming connections. For outgoing connections there are the `telnet` and `ftp` commands, plus `ftpget`, `urlget` and `httpget` - actually the same program with three different names.
 
 The IP stack supports ARP and responds to ICMP ECHO requests. There is no UDP and no DHCP.
 
-Ethernet NICs supported are (primo 2025) ne2k, ne1k, wd8003, wd8013, ee16 (Intel Ethernet Express) and 3C509. AMD Lance support is in the works.
+Ethernet NICs supported are (ultimo 2026) ne2k/ne1k, most wd/smc-variants, ee16 (Intel Ethernet Express), 3Com 3C509 and 2 AMD Lance variants.
 
 # Intro
 
@@ -16,7 +16,7 @@ In addition to this document, there are many details to be found in the `man`-pa
 For low level & developer info, please refer to the [TLVC Developer Notes pt. II](https://github.com/Mellvik/TLVC/wiki/TLVC-Developer-Notes-pt.-II:-Networking) for more information.
 
 # TLVC Network Implementation
-The environment in which TLVC runs is by nature memory constrained. It is also contained by CPU capacity, in particular if running on XT class hardware. A third constraint is the segmented memory architecture: While various memory models are available, the larger they get, the more 'expensive' they become, in complexity, (in)efficiency and speed. Thus every design decision will be coloured by these constraints.
+The environment in which TLVC runs is by nature memory constrained. It is also constrained by CPU capacity, in particular if running on XT class hardware. A third constraint is the segmented memory architecture: While various memory models are available, the larger they get, the more 'expensive' they become, in complexity, (in)efficiency and speed. Thus every design decision will be coloured by these constraints.
 
 When adding low level subsystems like networking to the operating system, the question will always be whether to add it to the kernel itself or to create a so-called 'user space' implementation. The first is preferable for any number of reasons - simpler, more efficient, smaller etc. if memory space is available. In the ELKS case, where TLVC is coming from, a kernel implementation was not an option. The compiler subsystem used at the time did not allow for the introduction of a larger memory model.
 
@@ -130,9 +130,9 @@ Here's a list of important network configuration considerations and non-obvious 
 - Be aware that the 3Com `el0` NIC may not give up its IRQ line when shut down. There isn't much to do about this. These interfaces were not made to do this at all, it's not part of any specification. The fact that it works on some of them is a strike of luck, not by design.
 
 ### The 'netbufs=' directive
-In TLVC - and ELKS before it - Ethernet NIC drivers were created to not use buffers, but rather transfer data directly from/to user/process space to/from the buffers on the NIC cards. This works well and saves memory space, but the direct connection between application and driver/NIC limits performance and asynchronicity in the system. Thus, adding NIC level buffering has been on the which list for TLVC from the beginning. And buffering was added as an option to the `ne2k` driver in 2023. In 2026 the implementation was redone, made mandatory and added to the `wd/smc` driver as well. Other drivers will follow, with the exception of the Lance (`le`) driver, which always uses system memory for buffering, no NIC buffers.
+In TLVC - and ELKS before it - Ethernet NIC drivers were created to not use buffers, but rather transfer data directly from/to user/process space to/from the buffers on the NIC cards. This works well and saves memory space, but the direct connection between application and driver/NIC limits performance and asynchronicity in the system. Thus, adding NIC level buffering has been on the wish-list for TLVC from the beginning. And buffering was added as an option to the `ne2k` driver in 2023. In 2026 the implementation was redone, made mandatory and added to the `wd/smc` driver as well. Other drivers will follow, with the exception of the Lance (`le`) driver, which has no buffers locally, and thus always uses system memory for buffering.
 
-Network buffers are allocated from the system heap. Each buffer is 1536 bytes long (one complete Ethernet packet). The `netbufs=` directive tells the system how many buffers to allocate. Allocation does not happen until the interface is started, that is, when you run the `net start` command, usually at system startup. This also means that the heap allocation is freed if the network ist stopped. 
+Network buffers are allocated from the system heap. Each buffer is 1536 bytes long (one complete Ethernet packet). The `netbufs=` directive tells the system how many buffers to allocate. Allocation does not happen until the interface is started, that is, when the `net start` command is run, usually at system startup. This also means that the buffer space is released to the heap if/when the network is stopped. 
 
 The default setting (if no `netbufs=`) is 2 receive, 2 send buffers, equal to `netbufs=2,2`. In most situations, `netbufs=3,1` may deliver more 'bang for the buck' - test it out! 
 
