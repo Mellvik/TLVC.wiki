@@ -2,11 +2,11 @@
 Since mid-2026 TLVC has - in addition to everything else - been a software development platform. An OS and a platform with a complete set of  'standard Unix' development tools: Compilers, linker, library tools and 'auxiliary' tools like make, yacc, awk, etc. This availability changes the character and the usage of TLVC. How this change came about is documented elsewhere. This Wiki is a user manual for the TLVC development tools.  
   
 **The caveats**  
-While the toolset is complete as in 'equivalent to a Unix V7 system', there is an important caveat to be aware of: The C compiler is K&R 'standard', not ANSI. This means a number of constructs and capabilities we take for granted are not available. Like 'void' types, like in-line function argument declarations, like '//' comments, like '#if' and 'defined()' and more preprocessor constructs. This is an unfortunate fact of the tools' origin. It's also a dynamic: It will change over time. As the first version of this document is prepared, a tool is in development to handle some of these 'deficiencies'. This tool will never be 'complete' as in making the toolkit ANSI compatible, but it will auto-convert an increasing number of ANSI extension and it will flag others, making porting easier.  
+While the toolset is complete as in 'equivalent to a Unix V7 system', there is an important caveat to be aware of: The C compiler is K&R 'standard', not ANSI. This means a number of constructs and capabilities we take for granted are not available. Like 'void' types, like in-line function argument declarations, like '//' comments, like 'defined()' and more preprocessor constructs. This is an unfortunate fact of the tools' origin. It's also a dynamic: It will change over time. As the first version of this document is prepared, a tool is in development to handle some of these 'deficiencies'. This tool will never be 'complete' as in making the toolkit ANSI compatible, but it will auto-convert an increasing number of ANSI extension and it will flag others, making porting easier.  
   
 More about the tool later in this Wiki.  
   
-There are other age-related differences to be aware of too. Tools like make, yacc and lex have evolved tremendously over the years. Today's versions have capabilities that were totally out of reach back in the early 80s, making today's source files incompatible with the old tools. For some tools this incompatibility goes both ways. Bison, which replaced lex long ago, does not understand much of a lex input file. Etc.   
+There are other age-related differences to be aware of too. Tools like `make`, `yacc` and `lex` have evolved tremendously over the years. Today's versions have capabilities that were totally out of reach back in the 70s and early 80s, making today's source files incompatible with the old tools. For some tools this incompatibility goes both ways. Bison, which replaced `lex` long ago, does not understand much of a `lex` input file. Etc.   
   
 Being aware of these differences is important as you start using the tools: While the differences may seem like major weaknesses initially, they are in fact enablers. Keep in mind why TLVC and similar low end 16 bit systems have never had such tools: They are too resource strained. There is not enough memory, CPU capacity etc. Because today's tools are naturally bloated. The limitations of yesteryear is the environment in which the Unix V7 toolkit was created. Now they are available here - on TLVC. It's great.  
   
@@ -116,10 +116,25 @@ The input and output instructions are:
 ```
   
   
-## Utilities  
+## Utilities  - using the tools
 Using `make`,  `ar`, `nm` and more  
 
-TBD
+Because of the differences in memory management between TLVC and Venix (discussed elsewhere), Venix binaries 'out of the box' are memory hogs. The data segment always occupies 64k bytes. This means that running `make`, which may run another `make`, which runs `cc` which in turn runs one of `cpp`, `copt` etc. amounts to a lot of memory. On top of that, if the `makefile` contains wildcards ('*'), the shell will be invoked to expand them. The TLVC shell (`ash`) is 73K alone.
+
+This means that with networking running and buffers located in main memory, a `make` may fail - immediately or eventually. 
+Adjusting heap allocations helps a lot. `cc` uses no heap, and can safely be adjusted to 2k heap. `copt` uses typically 5120 bytes of heap, and can be adjusted to 6k. Similarly, `make` uses 5120 bytes, safely adjusted to 6k. The binaries distributed with the system are adjusted accordingly. Here's the list:
+
+- `cc`: heap 2k, save 51k
+- `make`: heap 6k, save 22k
+- `copt`: heap 6k, save 14k
+- `sh`: heap 8k (defined in the source as max), save 48k. `/usr/bin/sh` is interesting in this context because it's much smaller than the native `sh`. So changing the PATH so `make` uses the Bourne shell instead of `ash` is a viable option.
+- `c0`: Uses all the memory it can get
+- `as`: Uses all the memory it can get
+- `cpp` has been ported, it's a native TLVC app clocking in at 42k bytes total. (The Venix `cpp` with heap reduced to 4k, default 8k stack clock in at 66k.)
+
+With these adjustments and a maxed out memory configuration (UMB, HMA kernel, XMS etc.) running two parallel `make`s and networking concurrently works fine - even with the native shell. 
+
+The difference in size between the ported and Venix-native `cpp` is interesting: 24k up is 50% up, but it's not a reliable metric for compiler 'quality'. The major part of the difference is in bss-size (20k vs 36k), which means that the Venix version uses static allocations more than (the typical V7) disk buffers for processing. The difference in code size is still significant though, 10.5k vs. 14.7k, making porting applications when possible and low-threshold attractive. `make` itself (from V7) is a candidate in that regard, but needs a rewrite to handle modern (ascii-based) archive headers instead of the original (V7) binary ar-headers. This rewrite has already been done with `ar` as part of the Venix syscall-layer development - not a big deal. The difference in sizes are about the same - 8k vs. 13.5k for the text.
 
 ## Compiling Fortran77 code  
 No documentation is available specifically for the Venix/86 Fortran compiler. What we have is the DEC/PRO man-page (included in the distribution, use with caution) and (limited) practical experience.
