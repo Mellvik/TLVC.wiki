@@ -122,11 +122,11 @@ Using `make`,  `ar`, `nm` and more
 Because of the differences in memory management between TLVC and Venix (discussed elsewhere), Venix binaries 'out of the box' are memory hogs. The data segment always occupies 64k bytes. This means that running `make`, which may run another `make`, which runs `cc` which in turn runs one of `cpp`, `copt` etc. amounts to a lot of memory. On top of that, if the `makefile` contains wildcards ('*'), the shell will be invoked to expand them. The TLVC shell (`ash`) is 73K alone.
 
 This means that with networking running and buffers located in main memory, a `make` may fail - immediately or eventually. 
-Adjusting heap allocations helps a lot. `cc` uses no heap, and can safely be adjusted to 2k heap. `copt` uses typically 5120 bytes of heap, and can be adjusted to 6k. Similarly, `make` uses 5120 bytes, safely adjusted to 6k. The binaries distributed with the system are adjusted accordingly. Here's the list:
+Adjusting heap allocations helps a lot. `cc` uses no heap, and can safely be adjusted to 2k heap. `copt` uses typically 5120 bytes of heap but occasionally more, use 10k to be on the safe side. Similarly, `make` uses 5120 bytes, safely adjusted to 6k. The binaries distributed with the system are adjusted accordingly. Here's the list:
 
 - `cc`: heap 2k, save 51k
 - `make`: heap 6k, save 22k
-- `copt`: heap 6k, save 14k
+- `copt`: heap typically 5k, occasionally more, set to 10k, save 9k
 - `sh`: heap 8k (defined in the source as max), save 48k. `/usr/bin/sh` is interesting in this context because it's much smaller than the native `sh`. So changing the PATH so `make` uses the Bourne shell instead of `ash` is a viable option.
 - `c0`: Uses all the memory it can get
 - `as`: Uses all the memory it can get
