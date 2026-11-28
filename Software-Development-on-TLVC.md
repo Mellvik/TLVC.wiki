@@ -33,6 +33,8 @@ The C compiler tools will appear very familiar to any developer - both component
 - `copt` - the optimizer  
 - `as` - the assembler with a somewhat weird, but understandable syntax  
 - `ld` - the linker  
+
+Less known to younger developers is `lint`, which is also included. `lint` does a more thorough check on C sources than the C compiler and is really useful in this environment. The functionality of `lint` has long since been folded into the C compiler itself.
   
 Then there are the libraries in `/lib` and `/usr/lib`, and the include files in the usual places.  
   
@@ -131,6 +133,7 @@ Adjusting heap allocations helps a lot. `cc` uses no heap, and can safely be adj
 - `c0`: Uses all the memory it can get
 - `as`: Uses all the memory it can get
 - `cpp` has been ported, it's a native TLVC app clocking in at 42k bytes total. (The Venix `cpp` with heap reduced to 4k, default 8k stack clock in at 66k.)
+- `lint`: TBD
 
 With these adjustments and a maxed out memory configuration (UMB, HMA kernel, XMS etc.) running two parallel `make`s and networking concurrently works fine - even with the native shell. 
 
