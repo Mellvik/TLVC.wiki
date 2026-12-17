@@ -52,7 +52,7 @@ This is one of many side effects of becoming interrupt driven. Another is that n
 ## Some of enhancements int TLVC since ELKS 0.6.0 (check the readme file on the front page for a more updated list)
 - Numerous bug fixes in the kernel
 - Many fixes and enhancements to utilities
-- Ethernet drivers have optional IO buffering which enables them to be completely interrupt driven: Increased stability and performance
+- Many more Ethernet drivers, some of them completely buffered which makes them completely interrupt driven: Increased stability and performance
 - Many enhancements and bug fixes in `ktcp`, the TCP/IP implementation.
 - New 'direct' drivers replace the BIOS hd/floppy driver, making block IO completely interrupt driven. 
 - The cross development system has been fixed to run on Apple M platforms.
@@ -60,12 +60,13 @@ This is one of many side effects of becoming interrupt driven. Another is that n
 - Raw/char drivers have been added for disk/floppy IO, an important enhancement for both diagnostics and system utilities.
 - Support for XT-IDE and XT-CF disk/CF/SSD interfaces
 - Support for MFM disk drives
-- New and updated Ethernet drivers, includes the Intel EtherExpress 16 and AMD LANCE based interfaces
-- A new `meminfo` utility which paints memory usage using ascii graphics (`-M` and `-P` options)
+- A new `meminfo` utility which presents memory usage using ascii graphics (`-M` and `-P` options)
 - Expanded XMS support with kernel in HMA, network buffers in XMS, ...
 - UMB support
 - Unlimited `bootopts` file size and many new runtime configuration options
 - XT class systems may now boot off of 720 floppies
+- Serial lines have optional flow control - hardware or software
+- Venix/86 binary compatibility which among much else includes a complete set of native software development tools: cc, f77, make, ar, yacc, lex etc.
 
 ... and much more.
 
