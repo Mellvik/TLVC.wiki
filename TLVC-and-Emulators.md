@@ -1,4 +1,110 @@
-TLVC works well with many different x86 emulators. Here are some experiences, trick, tips and advice about some of them.
+While QEMU is the most available and generally easiest to use emulator for TLVC, the system works well with many different x86 emulators. Here are some experiences, tricks, tips and advice about some of them.
+
+# QEMU
+
+QEMU is a monster and a wonder combined in the same package. Having been in continuous development for more than 2 decades, it covers an incredibly wide base of hardware, architectures, systems and options, it's an easy choice as the default for TLVC. A script (`qemu.sh`) for boot QEMU with a TLVC image file is included in the distribution and may run out of the box. You may need to configure it somewhat though, to suit your setup and needs. The script is heavily documented and hopefully mostly self-explanatory.
+
+Make sure your QEMU instance is reasonably up to date. Run `qemu-system-i386 -version` to check. Version 10 or newer is fine. Older will likely work too, but newer is better - and options evolve over time and become deprecated.
+
+The script is set up for MacOS and will likely work on Linux if SLIRP networking is enabled (or networking disabled). As shipped, the `qemu.sh` script assumes ´shared networking´ on MacOS. It's better, simpler and more flexible than SLIRP, but it does require some preparation on the host side. While there are several ways to do that, using `socket_vmnet` is the simplest.
+
+Presumably, QEMU has been installed via `homebrew` recommended). Update QEMU by issuing the `new update qemu` command. 
+
+Install a privileged service to handle vmnet access on the Mac, like this (copy and paste the entire section):
+```
+BREW_PREFIX="$(brew --prefix)"
+
+sudo tee "/Library/LaunchDaemons/io.github.lima-vm.socket_vmnet.shared.10.plist" >/dev/null <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>io.github.lima-vm.socket_vmnet.shared.10</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${BREW_PREFIX}/opt/socket_vmnet/bin/socket_vmnet</string>
+    <string>--vmnet-mode=shared</string>
+    <string>--vmnet-gateway=10.0.2.1</string>
+    <string>--vmnet-dhcp-end=10.0.2.100</string>
+    <string>--vmnet-mask=255.255.255.0</string>
+    <string>${BREW_PREFIX}/var/run/socket_vmnet.shared.10</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+</dict>
+</plist>
+EOF
+```
+
+Here we've chosen to use the same address range as is the default when using SLIRP. You can choose whatever private IP segment you like. This choice is convenient because the TLVC host is already set up to use this address range. When TLVC gets DHCP, it doesn't matter that much. 
+
+Then start the service:
+```
+sudo launchctl bootstrap system "/Library/LaunchDaemons/io.github.lima-vm.socket_vmnet.shared.10.plist"
+```
+
+That's it. You never have to worry about it again. It restarts with the system when you boot. If you should need to stop the service, us this command:
+```
+sudo launchctl bootout system "/Library/LaunchDaemons/io.github.lima-vm.socket_vmnet.shared.10.plist"
+```
+To delete the entire service, do this:
+```
+sudo rm "/Library/LaunchDaemons/io.github.lima-vm.socket_vmnet.shared.10.plist"
+```
+
+Again, read the configuration details in the `qemu.sh` script itself to get a configuration that fits with your needs.
+
+And finally, there are bugs in QEMU like in all software. It's a huge software system and bugs to pop up, even when running relatively simple workloads like TLVC. Such bugs are incredibly hard to pin down because there are so many layers of software involved. During the development of ELKS and TLVC we have 'met with' some of them, and built workarounds. For an example, check TLVC issue #76. 
+
+Why build workarounds, why not just get them fixed? That would be ideal. It's also a longshot. Creating a workaround means 'eliminating the trigger', IOW ensuring that the situation causing the problem does not occur. The exact bug may - and in complicated cases will - remain unknown. A however, require knowledge of exactly what the bug is, how it is triggered and more. For a software system the size of QEMU, this is a huge project in itself - even after spending weeks or months finding the problem and creating the workaround.
+
+
+# UTM - Universal Turing Machine
+A truly incredible app for MacOS and IoS, one that can completely replace Parallels, VMWare, VirtualBox and more. Check out [getutm.app](https://getutm.app) for details. Run full-blown Linux and Windows 11 with full graphics and GUI support on the Mac, faster and simpler than most of the commercial alternatives. And certainly more flexible.
+
+In our setting, just running TLVC, UTM may seem like an overkill but it does come with some advantages that makes it an attractive alternative to running barebones QEMU. GUI configuration is one of them. Using shared networking without the extra setup discussed above is one. Ease of testing various hardware configurations is another. All of these mostly because the UTM app creates the QEMU subcommands and the environment needed.
+
+Here are some practical tips getting TLVC going with UTM:
+- Create a virtual machine from the 'other' button in the startup menu (no Linux, macOS, windows)
+- Choose the ancient type of hardware ('pc'), small memory (16M is fine, 32M is excessive ): i440FX etc. - architecture 386. Standard network settings and give it a TLVC disk or floppy image.
+- It boots, but there is no input. Stop the image, go to the UTM window. Rightclick on the virtual machine instance in the left panel and click edit.
+- Under the QEMU tab on the left in the popup, deselect everything, then select 'Force PS/2 controller' to get the keyboard working
+- Move to the 'input' tab and deselect USB.
+- Save and restart the instance. The keyboard should now be working ok.
+The network may still not be working though. Check these settings:
+- Keep in mind that there is still only one ISA network interface available on QEMU, the `ne2k`. The UTM menu is confusing in that regard by listing all available interface types, but not which bus they support. 
+- The QEMU default settings for the `ne2k` are 0x300/9 for address and IRQ respectively. If any of them are different on your TLVC image, either change the `/bootopts` setting on the instance or go to the command line additions setting in UTM:
+    - Click the last option on the QEMU menu - 'Use Custom Arguments' (instance cannot be running).
+    - That opens up a dialog that 1) shows the entire command line for starting qemu with the current settings, and 2) an option to add stuff to that command line. Click the mentioned option, then move to the 'Arguments' item that suddenly showed up under QEMU in the left sidebar.
+    - Note that the docs calls this a 'debug feature' that may not exist in the future.
+    - Add the required settings for the ne2k interface, like `-global ne2k_isa.irq=12` or `-global ne2k_isa.ioaddr=0x300`.
+    - Close and save. 
+
+The default network setting is SLIRP, not ´shared networking´. You may want to change that for the reasons discussed under QEMU above, and UTM makes that relatively easy for you. It's really easy. In the network settings, change from 'Emulated VLAN' to 'Shared Networking'. That's it. The TLVC instance will now have the network 192.168.64.0/24 available to it and full access inn and out, no port forwarding. If TLVC has DHCP (not yet), this would be fine. Now however, we need to change the scripts inside TLVC (`/etc/net.cnf`) from the default 10.0.2.x network to this Mac-specific network. Not a big deal, you can oot it once and it sticks - until you pull a new release or version of the system from GitHub.
+
+A different and more flexible approach is to change the default network. There are two ways to do this. One 'global', which entails changing the MacOS settings once and all is good. Or - if that's too dramatic (there may be other subsystems on the machine with dependencies on the shared networking facility), the change can be made 'inside' UTM.
+
+For the first alternative, this is the script:
+```
+sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.vmnet Shared_Net_Address -string "10.0.2.2"
+sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.vmnet Shared_Net_Mask -string "255.255.255.0"
+sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.vmnet DHCP_End_Address -string "10.0.2.254"
+```
+The network mask isn't strictly required since it's the same as before, but included for completeness.
+
+To revert back to Apple's defaults later, simply delete that plist with `sudo rm /Library/Preferences/SystemConfiguration/com.apple.vmnet.plist` while no VMs are running.
+
+The per-instance variant - which may be preferable since it does not touch the system's general settings - means removing the network interface from the UTM GUI and adding the network parameters (command line) 'manually', like we did with the NIC settings above:
+
+- Remove any `-global` NIC settings from above if any
+- Add this to the argument list as described above (you may not need the irq-setting):
+```
+    -device ne2k_isa,irq=12,mac=7A:CF:8F:F6:0A:A2,netdev=net0
+    -netdev vmnet-shared,id=net0,start-address=10.0.2.2,end-address=10.0.2.254,subnet-mask=255.255.255.0
+```
 
 
 # VirtualBox
