@@ -6,7 +6,7 @@ QEMU is a monster and a wonder combined in the same package. Having been in cont
 
 Make sure your QEMU instance is reasonably up to date. Run `qemu-system-i386 -version` to check. Version 10 or newer is fine. Older will likely work too, but newer is better - and options evolve over time and become deprecated.
 
-The script is set up for MacOS and will likely work on Linux if SLIRP networking is enabled (or networking disabled). As shipped, the script assumes ´shared networking´ on MacOS. It's better, simpler and more flexible than SLIRP, but it does require some preparation on the host side. Which means that the first time you run the script after installation, it will most likely fail - with a warning.
+The script is set up for MacOS and will likely work on Linux if SLIRP networking is enabled (or networking disabled). As shipped, the script assumes ´shared networking´ on MacOS (unless the OS is older than Catalina, in which case SLIRP will be chosen automatically). It's better, simpler and more flexible than SLIRP, but it does require some preparation on the host side. Which means that the first time you run the script after installation, it will most likely fail - with a warning.
 
 While there are several ways to set up your Mac host for shared networking, using `socket_vmnet` is the simplest.
 
