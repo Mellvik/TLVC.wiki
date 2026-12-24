@@ -6,11 +6,13 @@ QEMU is a monster and a wonder combined in the same package. Having been in cont
 
 Make sure your QEMU instance is reasonably up to date. Run `qemu-system-i386 -version` to check. Version 10 or newer is fine. Older will likely work too, but newer is better - and options evolve over time and become deprecated.
 
-The script is set up for MacOS and will likely work on Linux if SLIRP networking is enabled (or networking disabled). As shipped, the `qemu.sh` script assumes ´shared networking´ on MacOS. It's better, simpler and more flexible than SLIRP, but it does require some preparation on the host side. While there are several ways to do that, using `socket_vmnet` is the simplest.
+The script is set up for MacOS and will likely work on Linux if SLIRP networking is enabled (or networking disabled). As shipped, the script assumes ´shared networking´ on MacOS. It's better, simpler and more flexible than SLIRP, but it does require some preparation on the host side. Which means that the first time you run the script after installation, it will most likely fail - with a warning.
 
-Presumably, QEMU has been installed via `homebrew` recommended). Update QEMU by issuing the `new update qemu` command. 
+While there are several ways to set up your Mac host for shared networking, using `socket_vmnet` is the simplest.
 
-Install a privileged service to handle vmnet access on the Mac, like this (copy and paste the entire section):
+Start by ensuring you have the latest version of QEMU. If installed via `homebrew` (recommended), update QEMU by issuing the `brew update qemu` command. 
+
+Then, install a privileged service to handle vmnet access on the Mac, like this (copy and paste the entire section):
 ```
 BREW_PREFIX="$(brew --prefix)"
 
@@ -50,7 +52,7 @@ That's it. You never have to worry about it again. It restarts with the system w
 ```
 sudo launchctl bootout system "/Library/LaunchDaemons/io.github.lima-vm.socket_vmnet.shared.10.plist"
 ```
-To delete the entire service, do this:
+To delete the entire service, this is how:
 ```
 sudo rm "/Library/LaunchDaemons/io.github.lima-vm.socket_vmnet.shared.10.plist"
 ```
