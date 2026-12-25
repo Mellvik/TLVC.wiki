@@ -10,7 +10,11 @@ The script is set up for MacOS and will likely work on Linux if SLIRP networking
 
 While there are several ways to set up your Mac host for shared networking, using `socket_vmnet` is the simplest.
 
-Start by ensuring you have the latest version of QEMU. If installed via `homebrew` (recommended), update QEMU by issuing the `brew update qemu` command. 
+Start by ensuring you have the latest version of QEMU. If installed via `homebrew` (recommended), update QEMU by issuing the `brew update qemu` command. Second, install `homebrew`'s `socket_vmnet` service, which enables access to shared networking without running QEMU with extra privileges:
+```
+brew install socket_vmnet
+sudo brew services start socket_vmnet
+```
 
 Then, install a privileged service to handle vmnet access on the Mac, like this (copy and paste the entire section):
 ```
